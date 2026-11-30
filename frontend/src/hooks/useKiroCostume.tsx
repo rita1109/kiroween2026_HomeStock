@@ -1,0 +1,61 @@
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  type ReactNode,
+} from "react";
+import { getKiroSettings, updateKiroSettings } from "../api/kiro";
+import type { Costume } from "../components/KiroCharacter";
+
+interface KiroCostumeContextValue {
+  costume: Costume;
+  setCostume: (costume: Costume) => Promise<void>;
+  loading: boolean;
+}
+
+const KiroCostumeContext = createContext<KiroCostumeContextValue | null>(null);
+
+export function KiroCostumeProvider({ children }: { children: ReactNode }) {
+  const [costume, setCostumeState] = useState<Costume>("halloween");
+  const [loading, setLoading] = useState(true);
+
+  // 初回読み込み
+  useEffect(() => {
+    getKiroSettings()
+      .then((settings) => {
+        if (settings?.costume) {
+          setCostumeState(settings.costume as Costume);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  // 着せ替え変更（APIに保存 + stateを即時反映）
+  const setCostume = useCallback(async (newCostume: Costume) => {
+    setCostumeState(newCostume); // 先にUIを即時更新
+    try {
+      await updateKiroSettings(newCostume);
+    } catch {
+      // 保存失敗時は元に戻す
+      setCostumeState(costume);
+      throw new Error("設定の保存に失敗しました");
+    }
+  }, [costume]);
+
+  return (
+    <KiroCostumeContext.Provider value={{ costume, setCostume, loading }}>
+      {children}
+    </KiroCostumeContext.Provider>
+  );
+}
+
+export function useKiroCostume(): KiroCostumeContextValue {
+  const context = useContext(KiroCostumeContext);
+  if (!context) {
+    throw new Error("useKiroCostume must be used within a KiroCostumeProvider");
+  }
+  return context;
+}

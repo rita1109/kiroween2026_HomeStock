@@ -1,0 +1,110 @@
+export interface User {
+  id: string;
+  email: string;
+  password: string;
+  name: string;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface Household {
+  id: string;
+  name: string;
+  invite_code: string;
+  created_by: string;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface HouseholdMember {
+  id: string;
+  household_id: string;
+  user_id: string;
+  role: string;
+  joined_at: Date;
+}
+
+export interface Category {
+  id: string;
+  household_id: string;
+  name: string;
+  icon: string | null;
+  sort_order: number;
+  created_at: Date;
+}
+
+export interface Item {
+  id: string;
+  household_id: string;
+  category_id: string | null;
+  name: string;
+  quantity: number;
+  expiry_date: Date | null;
+  price: number | null;
+  memo: string | null;
+  image_url: string | null;
+  created_by: string;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface Notification {
+  id: string;
+  household_id: string;
+  item_id: string;
+  type: string;
+  message: string;
+  is_read: boolean;
+  created_at: Date;
+  read_at: Date | null;
+}
+
+export interface KiroSettings {
+  id: string;
+  user_id: string;
+  costume: string;
+  updated_at: Date;
+}
+
+export interface DealSite {
+  id: string;
+  household_id: string;
+  name: string;
+  url: string;
+  icon: string | null;
+  created_at: Date;
+}
+
+export interface PurchaseHistory {
+  id: string;
+  item_id: string;
+  household_id: string;
+  price: number;
+  purchased_at: Date;
+  created_at: Date;
+}
+
+export interface HouseholdDisasterSettings {
+  id: string;
+  household_id: string;
+  member_count: number;
+  target_days: number;
+  updated_at: Date;
+}
+
+export interface SufficiencyStandard {
+  id: string;
+  category_id: string;
+  per_person_day: number;
+  unit: string;
+  created_at: Date;
+}
+
+export interface EvacuationChecklistItem {
+  id: string;
+  household_id: string;
+  name: string;
+  is_checked: boolean;
+  sort_order: number;
+  updated_at: Date;
+}

@@ -1,0 +1,160 @@
+import { Router } from "express";
+import pool from "../config/database.js";
+import { authMiddleware } from "../middleware/auth.js";
+import { householdMiddleware } from "../middleware/household.js";
+import { idempotency } from "../middleware/idempotency.js";
+import { fail, asyncHandler } from "../lib/errors.js";
+
+const router = Router();
+
+// All routes require authentication and household
+router.use(authMiddleware);
+router.use(householdMiddleware);
+
+// GET /api/items/:id - get single item
+router.get("/:id", asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const result = await pool.query(
+    `SELECT i.*, c.name AS category_name, c.icon AS category_icon
+     FROM items i
+     LEFT JOIN categories c ON c.id = i.category_id
+     WHERE i.id = $1 AND i.household_id = $2`,
+    [id, req.householdId]
+  );
+
+  if (result.rows.length === 0) {
+    fail("NOT_FOUND", "アイテムが見つかりません");
+  }
+
+  res.json({ success: true, data: result.rows[0] });
+}));
+
+// GET /api/items - list items (with optional category_id filter)
+router.get("/", asyncHandler(async (req, res) => {
+  const { category_id } = req.query;
+
+  let query: string;
+  let params: (string | undefined)[];
+
+  if (category_id) {
+    query = `SELECT i.*, c.name AS category_name, c.icon AS category_icon
+             FROM items i
+             LEFT JOIN categories c ON c.id = i.category_id
+             WHERE i.household_id = $1 AND i.category_id = $2
+             ORDER BY i.created_at DESC`;
+    params = [req.householdId, category_id as string];
+  } else {
+    query = `SELECT i.*, c.name AS category_name, c.icon AS category_icon
+             FROM items i
+             LEFT JOIN categories c ON c.id = i.category_id
+             WHERE i.household_id = $1
+             ORDER BY i.created_at DESC`;
+    params = [req.householdId];
+  }
+
+  const result = await pool.query(query, params);
+  res.json({ success: true, data: result.rows });
+}));
+
+// POST /api/items - create item (with idempotency support)
+router.post("/", idempotency(), asyncHandler(async (req, res) => {
+  const { name, category_id, quantity, expiry_date, price, memo, image_url } =
+    req.body;
+
+  if (!name) {
+    fail("VALIDATION_ERROR", "アイテム名は必須です", { field: "name" });
+  }
+
+  if (quantity !== undefined && (typeof quantity !== "number" || quantity < 0)) {
+    fail("VALIDATION_ERROR", "数量は0以上の数値を指定してください", { field: "quantity" });
+  }
+
+  const result = await pool.query(
+    `INSERT INTO items (household_id, category_id, name, quantity, expiry_date, price, memo, image_url, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING *`,
+    [
+      req.householdId,
+      category_id || null,
+      name,
+      quantity ?? 0,
+      expiry_date || null,
+      price ?? null,
+      memo || null,
+      image_url || null,
+      req.userId,
+    ]
+  );
+
+  const item = result.rows[0];
+
+  // Emit socket event if io is available
+  const io = req.app.get("io");
+  if (io) {
+    io.to(req.householdId!).emit("item:created", item);
+  }
+
+  res.status(201).json({ success: true, data: item });
+}));
+
+// PUT /api/items/:id - update item
+router.put("/:id", asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { name, category_id, quantity, expiry_date, price, memo, image_url } =
+    req.body;
+
+  const existing = await pool.query(
+    "SELECT id FROM items WHERE id = $1 AND household_id = $2",
+    [id, req.householdId]
+  );
+  if (existing.rows.length === 0) {
+    fail("NOT_FOUND", "アイテムが見つかりません");
+  }
+
+  const result = await pool.query(
+    `UPDATE items
+     SET name = COALESCE($1, name),
+         category_id = COALESCE($2, category_id),
+         quantity = COALESCE($3, quantity),
+         expiry_date = COALESCE($4, expiry_date),
+         price = COALESCE($5, price),
+         memo = COALESCE($6, memo),
+         image_url = COALESCE($7, image_url),
+         updated_at = NOW()
+     WHERE id = $8 AND household_id = $9
+     RETURNING *`,
+    [name, category_id, quantity, expiry_date, price, memo, image_url, id, req.householdId]
+  );
+
+  const item = result.rows[0];
+
+  const io = req.app.get("io");
+  if (io) {
+    io.to(req.householdId!).emit("item:updated", item);
+  }
+
+  res.json({ success: true, data: item });
+}));
+
+// DELETE /api/items/:id - delete item
+router.delete("/:id", asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const result = await pool.query(
+    "DELETE FROM items WHERE id = $1 AND household_id = $2 RETURNING id",
+    [id, req.householdId]
+  );
+
+  if (result.rows.length === 0) {
+    fail("NOT_FOUND", "アイテムが見つかりません");
+  }
+
+  const io = req.app.get("io");
+  if (io) {
+    io.to(req.householdId!).emit("item:deleted", { id });
+  }
+
+  res.json({ success: true, data: { id } });
+}));
+
+export default router;

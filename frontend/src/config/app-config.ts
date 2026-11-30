@@ -1,0 +1,68 @@
+export interface KiroConfig {
+  personality: string;
+  greetings: string[];
+  expiryWarnings: string[];
+  lowStockWarnings: string[];
+  allGood: string[];
+}
+
+export interface AppConfig {
+  appId: string;
+  appName: string;
+  appIcon: string;
+  description: string;
+  categories: { name: string; icon: string }[];
+  features: {
+    costTracking: boolean;
+    dealLinks: boolean;
+    personCalculation: boolean;
+    checklist: boolean;
+    offline: boolean;
+  };
+  kiro: KiroConfig;
+}
+
+const defaultConfig: AppConfig = {
+  appId: "homestock",
+  appName: "おうちストック",
+  appIcon: "🏠",
+  description: "家庭の在庫をスマートに管理",
+  categories: [
+    { name: "食べ物", icon: "🍎" },
+    { name: "服", icon: "👕" },
+    { name: "家具", icon: "🪑" },
+    { name: "事務用品", icon: "📎" },
+  ],
+  features: {
+    costTracking: true,
+    dealLinks: true,
+    personCalculation: false,
+    checklist: false,
+    offline: false,
+  },
+  kiro: {
+    personality: "friendly_advisor",
+    greetings: [
+      "今日も在庫チェックしようね！",
+      "おかえり！何か買ってきた？",
+      "在庫は大丈夫かな？一緒に確認しよう！",
+    ],
+    expiryWarnings: [
+      "{item}の期限が{days}日後だよ！早めに使おう",
+      "{item}、もうすぐ期限切れ！今日使っちゃおう",
+      "{item}の期限が近いよ。忘れないでね！",
+    ],
+    lowStockWarnings: [
+      "{item}があと{qty}個。そろそろ買い足し時かも",
+      "{item}が残り少ないよ！買い物リストに入れておこう",
+      "{item}がもうすぐなくなるよ〜",
+    ],
+    allGood: [
+      "在庫バッチリ！いい感じだね 👍",
+      "全部揃ってるよ！さすが！",
+      "ストック完璧！安心だね ✨",
+    ],
+  },
+};
+
+export default defaultConfig;

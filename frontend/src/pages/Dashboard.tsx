@@ -1,0 +1,153 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import KiroBubble from "../components/KiroBubble";
+import KiroLoading from "../components/KiroLoading";
+import { getKiroMessage, type KiroMessage } from "../api/kiro";
+import { getCategories, type Category } from "../api/categories";
+import { getNotifications, type Notification } from "../api/notifications";
+import { useKiroCostume } from "../hooks/useKiroCostume";
+
+export default function Dashboard() {
+  const navigate = useNavigate();
+  const { costume } = useKiroCostume();
+  const [kiroMessage, setKiroMessage] = useState<KiroMessage | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [msg, cats, notifs] = await Promise.all([
+          getKiroMessage().catch(() => null),
+          getCategories().catch(() => []),
+          getNotifications().catch(() => []),
+        ]);
+        setKiroMessage(msg);
+        setCategories(cats);
+        setNotifications(notifs);
+      } catch {
+        setError("データの読み込みに失敗しました");
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  const unreadNotifications = notifications.filter((n) => !n.is_read);
+  const expiryCount = unreadNotifications.filter(
+    (n) => n.type === "expiry"
+  ).length;
+  const lowStockCount = unreadNotifications.filter(
+    (n) => n.type === "low_stock"
+  ).length;
+
+  if (loading) {
+    return <KiroLoading costume={costume} />;
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-[var(--color-danger)]">{error}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Kiro bubble */}
+      {kiroMessage && (
+        <KiroBubble message={kiroMessage.message} costume={costume} />
+      )}
+
+      {/* Notification summary */}
+      {(expiryCount > 0 || lowStockCount > 0) && (
+        <section>
+          <h2 className="text-sm font-bold text-[var(--color-text-secondary)] mb-3">
+            ⚠️ おしらせ
+          </h2>
+          <div className="grid grid-cols-2 gap-3">
+            {expiryCount > 0 && (
+              <button
+                onClick={() => navigate("/notifications")}
+                className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
+                style={{ backgroundColor: "var(--color-bg-card)" }}
+              >
+                <span className="text-2xl block mb-1">⏰</span>
+                <p className="text-sm text-[var(--color-warning)] font-bold">
+                  期限切れ近い
+                </p>
+                <p className="text-2xl font-bold text-[var(--color-text-primary)]">
+                  {expiryCount}件
+                </p>
+              </button>
+            )}
+            {lowStockCount > 0 && (
+              <button
+                onClick={() => navigate("/notifications")}
+                className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
+                style={{ backgroundColor: "var(--color-bg-card)" }}
+              >
+                <span className="text-2xl block mb-1">📦</span>
+                <p className="text-sm text-[var(--color-accent)] font-bold">
+                  在庫少ない
+                </p>
+                <p className="text-2xl font-bold text-[var(--color-text-primary)]">
+                  {lowStockCount}件
+                </p>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Category overview */}
+      <section>
+        <h2 className="text-sm font-bold text-[var(--color-text-secondary)] mb-3">
+          📦 カテゴリ概要
+        </h2>
+        {categories.length === 0 ? (
+          <div
+            className="rounded-xl p-6 text-center"
+            style={{ backgroundColor: "var(--color-bg-card)" }}
+          >
+            <p className="text-[var(--color-text-secondary)]">
+              カテゴリがありません
+            </p>
+            <button
+              onClick={() => navigate("/categories")}
+              className="mt-3 text-sm text-[var(--color-accent)] hover:underline"
+            >
+              カテゴリを追加する →
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => navigate(`/items?category=${cat.id}`)}
+                className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
+                style={{ backgroundColor: "var(--color-bg-card)" }}
+              >
+                <span className="text-3xl block mb-2">{cat.icon}</span>
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  {cat.name}
+                </p>
+                <p className="text-xl font-bold text-[var(--color-text-primary)]">
+                  {cat.item_count ?? 0}
+                  <span className="text-sm font-normal text-[var(--color-text-secondary)] ml-1">
+                    個
+                  </span>
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,32 @@
+{
+  "name": "homestock-backend",
+  "version": "1.0.0",
+  "description": "おうちストック バックエンド",
+  "type": "module",
+  "scripts": {
+    "dev": "npx tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "cors": "2.8.5",
+    "helmet": "8.0.0",
+    "pg": "8.13.1",
+    "bcryptjs": "2.4.3",
+    "jsonwebtoken": "9.0.2",
+    "uuid": "11.0.5",
+    "socket.io": "4.8.1",
+    "tesseract.js": "5.1.1",
+    "tsx": "4.19.2"
+  },
+  "devDependencies": {
+    "typescript": "5.7.2",
+    "@types/express": "5.0.0",
+    "@types/cors": "2.8.17",
+    "@types/bcryptjs": "2.4.6",
+    "@types/jsonwebtoken": "9.0.7",
+    "@types/pg": "8.11.10",
+    "@types/uuid": "10.0.0"
+  }
+}
