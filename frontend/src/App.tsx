@@ -16,33 +16,38 @@ import Categories from "./pages/Categories";
 import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
 import Family from "./pages/Family";
+import ShoppingList from "./pages/ShoppingList";
+import { ToastProvider } from "./components/Toast";
 
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <KiroCostumeProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/join" element={<JoinHousehold />} />
-              <Route element={<ProtectedRoute />}>
-                <Route element={<Layout />}>
-                  <Route index element={<Dashboard />} />
-                  <Route path="/items" element={<Items />} />
-                  <Route path="/items/new" element={<AddItemChoice />} />
-                  <Route path="/items/scan" element={<ScanReceipt />} />
-                  <Route path="/items/new/manual" element={<ItemForm />} />
-                  <Route path="/items/:id/edit" element={<ItemForm />} />
-                  <Route path="/categories" element={<Categories />} />
-                  <Route path="/notifications" element={<Notifications />} />
-                  <Route path="/settings" element={<Settings />} />
-                  <Route path="/family" element={<Family />} />
+          <ToastProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/join" element={<JoinHousehold />} />
+                <Route element={<ProtectedRoute />}>
+                  <Route element={<Layout />}>
+                    <Route index element={<Dashboard />} />
+                    <Route path="/items" element={<Items />} />
+                    <Route path="/items/new" element={<AddItemChoice />} />
+                    <Route path="/items/scan" element={<ScanReceipt />} />
+                    <Route path="/items/new/manual" element={<ItemForm />} />
+                    <Route path="/items/:id/edit" element={<ItemForm />} />
+                    <Route path="/categories" element={<Categories />} />
+                    <Route path="/notifications" element={<Notifications />} />
+                    <Route path="/shopping" element={<ShoppingList />} />
+                    <Route path="/settings" element={<Settings />} />
+                    <Route path="/family" element={<Family />} />
+                  </Route>
                 </Route>
-              </Route>
-            </Routes>
-          </BrowserRouter>
+              </Routes>
+            </BrowserRouter>
+          </ToastProvider>
         </KiroCostumeProvider>
       </AuthProvider>
     </ThemeProvider>

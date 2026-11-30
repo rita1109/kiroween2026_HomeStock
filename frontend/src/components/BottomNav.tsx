@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 const tabs = [
   { to: "/", icon: "🏠", label: "ホーム" },
   { to: "/items", icon: "📦", label: "在庫" },
+  { to: "/shopping", icon: "📝", label: "買い物" },
   { to: "/notifications", icon: "🔔", label: "通知" },
   { to: "/settings", icon: "⚙️", label: "設定" },
 ];

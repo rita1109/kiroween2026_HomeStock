@@ -25,6 +25,10 @@ export interface KiroConfig {
   expiryWarnings: string[];
   lowStockWarnings: string[];
   allGood: string[];
+  trivia?: {
+    daily?: { month: number; day: number; message: string }[];
+    tips?: string[];
+  };
 }
 
 export interface AppConfig {

@@ -147,8 +147,48 @@ router.get("/message", householdMiddleware, async (req: Request, res: Response) 
       }
     }
 
-    // 3. If neither, return a random greeting or allGood message
-    const allMessages = [...kiro.greetings, ...kiro.allGood];
+    // 3. Trivia — 今日は何の日 or ランダム豆知識（50%の確率で表示）
+    const trivia = kiro.trivia;
+
+    if (trivia && Math.random() < 0.5) {
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+
+      // 今日の日付に一致する豆知識があればそれを優先
+      const todayTrivia = trivia.daily?.find(
+        (t) => t.month === month && t.day === day
+      );
+      if (todayTrivia) {
+        res.json({
+          success: true,
+          data: { type: "trivia", message: todayTrivia.message },
+        });
+        return;
+      }
+
+      // なければランダムTips
+      if (trivia.tips && trivia.tips.length > 0) {
+        const tip = trivia.tips[Math.floor(Math.random() * trivia.tips.length)];
+        res.json({
+          success: true,
+          data: { type: "trivia", message: tip },
+        });
+        return;
+      }
+    }
+
+    // 4. If nothing else, return a time-based greeting or allGood message
+    const hour = new Date().getHours();
+    let timeGreetings: string[];
+    if (hour >= 5 && hour < 12) {
+      timeGreetings = ["おはよう！今日の在庫をチェックしよう", "朝のうちに在庫確認しておこう！"];
+    } else if (hour >= 12 && hour < 18) {
+      timeGreetings = ["お昼だね！買い物の予定はある？", "午後も在庫管理がんばろう！"];
+    } else {
+      timeGreetings = ["おつかれさま！明日の準備はOK？", "夜の在庫チェック、えらい！"];
+    }
+    const allMessages = [...timeGreetings, ...kiro.greetings, ...kiro.allGood];
     const message = allMessages[Math.floor(Math.random() * allMessages.length)];
 
     res.json({

@@ -1,19 +1,17 @@
-version: "3.8"
-
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: homestock
-      POSTGRES_PASSWORD: homestock_dev
-      POSTGRES_DB: homestock
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backend/src/db/init.sql:/docker-entrypoint-initdb.d/01_init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U homestock"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -27,9 +25,10 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3001
-      DATABASE_URL: postgresql://homestock:homestock_dev@db:5432/homestock
-      JWT_SECRET: dev-secret-change-in-production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
       APP_CONFIG: /app/config/homestock.json
+      FRONTEND_URL: http://localhost:5173
     volumes:
       - ./backend/src:/app/src
       - ./config:/app/config

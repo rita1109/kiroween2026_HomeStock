@@ -135,3 +135,17 @@ CREATE TABLE idempotency_keys (
   created_at TIMESTAMP DEFAULT NOW(),
   PRIMARY KEY (key, household_id)
 );
+
+-- shopping_items（買い物メモ）
+CREATE TABLE shopping_items (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  household_id UUID REFERENCES households(id) ON DELETE CASCADE,
+  name VARCHAR(255) NOT NULL,
+  note TEXT,
+  added_by UUID REFERENCES users(id),
+  status VARCHAR(20) DEFAULT 'open',
+  done_at TIMESTAMP,
+  sort_order INT DEFAULT 0,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);

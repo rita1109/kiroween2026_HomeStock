@@ -6,6 +6,7 @@ import { getKiroMessage, type KiroMessage } from "../api/kiro";
 import { getCategories, type Category } from "../api/categories";
 import { getNotifications, type Notification } from "../api/notifications";
 import { useKiroCostume } from "../hooks/useKiroCostume";
+import { getShoppingItems } from "../api/shopping";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -13,20 +14,23 @@ export default function Dashboard() {
   const [kiroMessage, setKiroMessage] = useState<KiroMessage | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [shoppingCount, setShoppingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
-        const [msg, cats, notifs] = await Promise.all([
+        const [msg, cats, notifs, shopItems] = await Promise.all([
           getKiroMessage().catch(() => null),
           getCategories().catch(() => []),
           getNotifications().catch(() => []),
+          getShoppingItems().catch(() => []),
         ]);
         setKiroMessage(msg);
         setCategories(cats);
         setNotifications(notifs);
+        setShoppingCount(shopItems.filter((s: { status: string }) => s.status === "open").length);
       } catch {
         setError("データの読み込みに失敗しました");
       } finally {
@@ -60,7 +64,12 @@ export default function Dashboard() {
     <div className="space-y-6">
       {/* Kiro bubble */}
       {kiroMessage && (
-        <KiroBubble message={kiroMessage.message} costume={costume} />
+        <KiroBubble
+          message={kiroMessage.message}
+          costume={costume}
+          type={kiroMessage.type}
+          items={kiroMessage.items}
+        />
       )}
 
       {/* Notification summary */}
@@ -103,6 +112,24 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+
+      {/* Dashboard extension cards (config-driven) */}
+      <section>
+        <div className="grid grid-cols-2 gap-3">
+          {/* Shopping memo card - always shown */}
+          <button
+            onClick={() => navigate("/shopping")}
+            className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
+            style={{ backgroundColor: "var(--color-bg-card)" }}
+          >
+            <span className="text-2xl block mb-1">📝</span>
+            <p className="text-sm text-[var(--color-text-secondary)]">買い物メモ</p>
+            <p className="text-xl font-bold text-[var(--color-text-primary)]">
+              {shoppingCount}<span className="text-sm font-normal text-[var(--color-text-secondary)] ml-1">件</span>
+            </p>
+          </button>
+        </div>
+      </section>
 
       {/* Category overview */}
       <section>

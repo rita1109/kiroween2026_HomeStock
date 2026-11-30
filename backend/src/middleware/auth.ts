@@ -31,13 +31,14 @@ export function authMiddleware(
   try {
     const secret = process.env.JWT_SECRET;
     if (!secret) {
+      console.error("JWT_SECRET is not set");
       res
         .status(500)
-        .json({ success: false, error: "JWT_SECRET が設定されていません" });
+        .json({ success: false, error: "サーバーエラー" });
       return;
     }
 
-    const decoded = jwt.verify(token, secret) as AuthPayload;
+    const decoded = jwt.verify(token, secret, { algorithms: ["HS256"] }) as AuthPayload;
     req.userId = decoded.userId;
     next();
   } catch {

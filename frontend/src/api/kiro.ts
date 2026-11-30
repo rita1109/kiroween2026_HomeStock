@@ -7,9 +7,17 @@ export interface KiroSettings {
   updated_at: string;
 }
 
+export interface KiroAlertItem {
+  name: string;
+  quantity?: number;
+  days_left?: number;
+  expiry_date?: string;
+}
+
 export interface KiroMessage {
   message: string;
   type: "greeting" | "expiry_warning" | "low_stock_warning" | "all_good";
+  items?: KiroAlertItem[];
 }
 
 export async function getKiroSettings(): Promise<KiroSettings> {
