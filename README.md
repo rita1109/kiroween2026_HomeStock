@@ -90,6 +90,14 @@ podman compose -f docker-compose.yml -f apps/homestock/compose.yml up -d --build
 podman compose -f docker-compose.yml -f apps/homestock-disaster/compose.yml up -d --build
 ```
 
+**2つのアプリを同時に動かす**には、上のおうちストックを起動したあとに、防災を別のポートで足します（DBは共有）。
+
+```bash
+podman compose -f docker-compose.disaster-dev.yml up -d --build
+# おうちストック: 画面 :5173 / API :3001    防災: 画面 :5174 / API :3002
+# 止めるとき: podman compose -f docker-compose.disaster-dev.yml down   （-v は付けない）
+```
+
 アプリ名・アイコン・機能の表示は、バックエンドの `GET /api/config` を通じて画面に反映されます。各アプリの詳細は [apps/homestock](apps/homestock/README.md)、[apps/homestock-disaster](apps/homestock-disaster/README.md) を参照してください。
 
 ### 開発用のテストデータ

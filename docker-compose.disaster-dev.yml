@@ -1,0 +1,59 @@
+# おうちストック 防災 を、おうちストックと同時に開発環境で動かす。リポジトリのルートで実行する。
+#
+#   podman compose -f docker-compose.disaster-dev.yml up -d --build
+#   停止: podman compose -f docker-compose.disaster-dev.yml down        （-v は付けない。DBは共有しているため）
+#
+# 先に通常の開発環境（docker-compose.yml）を起動しておくこと。DB とネットワークは、それを共有する。
+#
+#   おうちストック     画面 http://<ホスト>:5173   API 3001   （docker-compose.yml + apps/homestock）
+#   おうちストック 防災  画面 http://<ホスト>:5174   API 3002   （このファイル）
+#
+# 同じDBに、2つのアプリの世帯が入る。世帯のカテゴリはアプリごとに作られるので、
+# 防災で使うアカウントは、おうちストックのものとは別にすること。
+#
+# サービス名が `backend` ではなく `backend-disaster` なのは、共有するネットワークの中で、
+# おうちストックの `backend` と名前が重ならないようにするため（重なると、画面の中継先が入れ替わる）。
+name: homestock-disaster-dev
+
+services:
+  backend-disaster:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "3002:3001"
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      APP_CONFIG: /app/apps/homestock-disaster/config.json
+      FRONTEND_URL: http://localhost:5174
+    volumes:
+      - ./backend/src:/app/src
+      - ./apps:/app/apps
+    networks:
+      - homestock
+
+  frontend-disaster:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5174:5173"
+    environment:
+      # 画面の /api と /socket.io の中継先（vite.config.ts）。既定は http://backend:3001
+      API_PROXY_TARGET: http://backend-disaster:3001
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+    depends_on:
+      - backend-disaster
+    networks:
+      - homestock
+
+networks:
+  homestock:
+    external: true
+    name: homestock_default
