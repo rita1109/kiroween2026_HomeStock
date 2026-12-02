@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useAppConfig } from "../hooks/useAppConfig";
+import { ApiError } from "../api/client";
 
 export default function Register() {
   const appConfig = useAppConfig();
@@ -23,8 +24,14 @@ export default function Register() {
     try {
       await register(email, password, name);
       navigate(redirect);
-    } catch {
-      setError("登録に失敗しました。入力内容を確認してください。");
+    } catch (err) {
+      // 「このメールアドレスは既に登録されています」「パスワードは8文字以上で…」など、
+      // サーバーが返した具体的な理由をそのまま出す。
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "登録に失敗しました。入力内容を確認してください。"
+      );
     } finally {
       setLoading(false);
     }

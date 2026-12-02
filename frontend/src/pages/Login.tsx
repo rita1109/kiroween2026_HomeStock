@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useAppConfig } from "../hooks/useAppConfig";
+import { ApiError } from "../api/client";
 
 export default function Login() {
   const appConfig = useAppConfig();
@@ -23,8 +24,14 @@ export default function Login() {
     try {
       await login(email, password);
       navigate(redirect);
-    } catch {
-      setError("メールアドレスまたはパスワードが正しくありません");
+    } catch (err) {
+      // サーバーが返した理由をそのまま出す（ログイン失敗の回数制限、通信エラーなど）。
+      // パスワード違いのときも、サーバー側の文言が同じ内容で返る。
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "ログインに失敗しました。もう一度お試しください。"
+      );
     } finally {
       setLoading(false);
     }
