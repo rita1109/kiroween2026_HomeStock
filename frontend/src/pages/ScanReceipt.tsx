@@ -39,9 +39,17 @@ export default function ScanReceipt() {
     setError("");
     setStep("scanning");
 
+    // 同じ画像を選び直しても change イベントが出るようにする
+    e.target.value = "";
+
     try {
-      // ファイルをbase64に変換
-      const base64 = await fileToBase64(file);
+      // スマホの写真は大きいので、縮小してJPEGにしてから送る
+      const base64 = await prepareImage(file).catch(() => null);
+      if (!base64) {
+        setError("この画像は読み込めませんでした。JPEG か PNG の画像を選んでください。");
+        setStep("capture");
+        return;
+      }
 
       // OCR実行
       const candidates = await scanReceipt(base64);
@@ -192,6 +200,8 @@ export default function ScanReceipt() {
   }
 
   // === ステップ: OCR結果確認 ===
+  const missingCategory = items.some((i) => i.checked && !i.category_id);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -289,10 +299,16 @@ export default function ScanReceipt() {
         ))}
       </div>
 
+      {missingCategory && (
+        <p className="text-xs text-[var(--color-warning)]">
+          カテゴリが未選択のアイテムがあります。選んでから保存してください。
+        </p>
+      )}
+
       {/* Save button */}
       <button
         onClick={handleSaveAll}
-        disabled={saving || items.filter((i) => i.checked).length === 0}
+        disabled={saving || missingCategory || items.filter((i) => i.checked).length === 0}
         className="w-full py-3 rounded-xl font-bold text-white transition-colors disabled:opacity-50"
         style={{ backgroundColor: "var(--color-accent)" }}
       >
@@ -306,20 +322,30 @@ export default function ScanReceipt() {
 
 // ===== ユーティリティ =====
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+// 長辺をこの大きさまで縮小する。レシートの文字を読むには十分で、通信量とOCR時間を抑えられる
+const MAX_IMAGE_EDGE = 2000;
+
+async function prepareImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas unavailable");
+  ctx.fillStyle = "#ffffff"; // 透過PNGの背景が黒くならないように
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  return canvas.toDataURL("image/jpeg", 0.85);
 }
 
+// OCRの提案とカテゴリ名が一致したものだけ選択済みにする。
+// 一致しないときに先頭カテゴリを黙って割り当てると在庫の分類を誤るため、未選択のままにする。
 function matchCategoryId(suggestion: string | null, categories: Category[]): string {
-  if (!suggestion || categories.length === 0) return categories[0]?.id ?? "";
-  const lower = suggestion.toLowerCase();
-  const match = categories.find(
-    (c) => c.name.toLowerCase().includes(lower) || lower.includes(c.name.toLowerCase())
-  );
-  return match?.id ?? categories[0]?.id ?? "";
+  if (!suggestion) return "";
+  const match = categories.find((c) => c.name === suggestion);
+  return match?.id ?? "";
 }

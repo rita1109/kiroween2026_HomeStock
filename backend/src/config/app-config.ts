@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 export interface CategoryConfig {
   name: string;
   icon: string;
+  /** OCRでアイテム名からカテゴリを推定するためのキーワード（アプリごとに設定） */
+  keywords?: string[];
 }
 
 export interface AlertRules {

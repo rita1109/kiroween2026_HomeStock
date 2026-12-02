@@ -11,6 +11,7 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "TOO_MANY_REQUESTS"
   | "IDEMPOTENT_REPLAY"
   | "INTERNAL";
 
@@ -20,6 +21,7 @@ const STATUS_MAP: Record<ErrorCode, number> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  TOO_MANY_REQUESTS: 429,
   IDEMPOTENT_REPLAY: 200,
   INTERNAL: 500,
 };
