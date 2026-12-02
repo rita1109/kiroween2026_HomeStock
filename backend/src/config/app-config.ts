@@ -9,6 +9,7 @@ export interface AlertRules {
   lowStock: { enabled: boolean; threshold: number };
   expiry: { enabled: boolean; daysBeforeWarning: number };
   sufficiency?: { enabled: boolean; targetDays: number };
+  approvalThreshold?: number;
 }
 
 export interface Features {
@@ -17,6 +18,8 @@ export interface Features {
   personCalculation: boolean;
   checklist: boolean;
   offline: boolean;
+  shoppingMemo?: boolean;
+  purchaseApproval?: boolean;
 }
 
 export interface KiroConfig {

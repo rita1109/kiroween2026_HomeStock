@@ -18,9 +18,17 @@ export interface AppConfig {
     personCalculation: boolean;
     checklist: boolean;
     offline: boolean;
+    shoppingMemo?: boolean;
+    purchaseApproval?: boolean;
   };
   kiro: KiroConfig;
 }
+
+/** GET /api/config が返す公開設定（セリフ等は含まない） */
+export type PublicAppConfig = Pick<
+  AppConfig,
+  "appId" | "appName" | "appIcon" | "description" | "features"
+> & { approvalThreshold: number | null };
 
 const defaultConfig: AppConfig = {
   appId: "homestock",

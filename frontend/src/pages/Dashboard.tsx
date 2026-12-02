@@ -7,10 +7,16 @@ import { getCategories, type Category } from "../api/categories";
 import { getNotifications, type Notification } from "../api/notifications";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { getShoppingItems } from "../api/shopping";
+import { useAppConfig } from "../hooks/useAppConfig";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { costume } = useKiroCostume();
+  const { features } = useAppConfig();
+  const { user } = useAuth();
+  // 登録直後は世帯がなく、在庫系のAPIは使えないため、先に世帯の作成・参加へ誘導する
+  const noHousehold = !!user && !user.household_id;
   const [kiroMessage, setKiroMessage] = useState<KiroMessage | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -62,6 +68,23 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      {/* 世帯未所属ユーザーへの案内 */}
+      {noHousehold && (
+        <div className="space-y-3">
+          <KiroBubble
+            message="ようこそ！まずは世帯を作るか、家族から届いた招待コードで参加しよう"
+            costume={costume}
+          />
+          <button
+            onClick={() => navigate("/family")}
+            className="w-full py-3 rounded-xl font-bold text-white transition-colors"
+            style={{ backgroundColor: "var(--color-accent)" }}
+          >
+            世帯を作る / 参加する →
+          </button>
+        </div>
+      )}
+
       {/* Kiro bubble */}
       {kiroMessage && (
         <KiroBubble
@@ -113,10 +136,11 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* Dashboard extension cards (config-driven) */}
+      {/* Dashboard extension cards (config-driven: features.shoppingMemo) */}
+      {features.shoppingMemo !== false && (
       <section>
         <div className="grid grid-cols-2 gap-3">
-          {/* Shopping memo card - always shown */}
+          {/* Shopping memo card */}
           <button
             onClick={() => navigate("/shopping")}
             className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
@@ -130,6 +154,7 @@ export default function Dashboard() {
           </button>
         </div>
       </section>
+      )}
 
       {/* Category overview */}
       <section>

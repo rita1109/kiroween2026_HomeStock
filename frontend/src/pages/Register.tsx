@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import appConfig from "../config/app-config";
+import { useAppConfig } from "../hooks/useAppConfig";
 
 export default function Register() {
+  const appConfig = useAppConfig();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

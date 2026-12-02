@@ -1,10 +1,12 @@
 import { Outlet, useNavigate } from "react-router-dom";
 import BottomNav from "./BottomNav";
 import { useAuth } from "../hooks/useAuth";
-import appConfig from "../config/app-config";
+import { useAppConfig } from "../hooks/useAppConfig";
+import { RealtimeBridge } from "../hooks/useRealtime";
 
 export default function Layout() {
   const { user } = useAuth();
+  const appConfig = useAppConfig();
   const navigate = useNavigate();
 
   return (
@@ -37,6 +39,9 @@ export default function Layout() {
       <main className="flex-1 overflow-y-auto p-4 pb-20">
         <Outlet />
       </main>
+
+      {/* 家族の操作をリアルタイムで受け取る（表示なし） */}
+      <RealtimeBridge />
 
       {/* Bottom navigation */}
       <BottomNav />

@@ -3,12 +3,13 @@ import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { joinHousehold } from "../api/households";
 import { ApiError } from "../api/client";
-import appConfig from "../config/app-config";
+import { useAppConfig } from "../hooks/useAppConfig";
 
 export default function JoinHousehold() {
+  const appConfig = useAppConfig();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
 
   const code = searchParams.get("code") || "";
   const [joining, setJoining] = useState(false);
@@ -24,6 +25,7 @@ export default function JoinHousehold() {
       setError("");
       try {
         await joinHousehold(code);
+        await refreshUser();
         setSuccess(true);
         setTimeout(() => navigate("/"), 2000);
       } catch (err) {

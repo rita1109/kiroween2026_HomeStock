@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { getItems, deleteItem, type Item } from "../api/items";
 import { getCategories, type Category } from "../api/categories";
 import KiroLoading from "../components/KiroLoading";
+import { useRealtimeRefresh } from "../hooks/useRealtime";
 
 export default function Items() {
   const navigate = useNavigate();
@@ -34,6 +35,9 @@ export default function Items() {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryFilter]);
+
+  // 家族が在庫を追加・更新・削除したら最新の一覧を取り直す
+  useRealtimeRefresh("item:", loadData);
 
   const handleDelete = async (id: string) => {
     if (!confirm("このアイテムを削除しますか？")) return;

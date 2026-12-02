@@ -17,6 +17,7 @@ import notificationsRouter from "./routes/notifications.js";
 import kiroRouter from "./routes/kiro.js";
 import ocrRouter from "./routes/ocr.js";
 import shoppingRouter from "./routes/shopping.js";
+import configRouter from "./routes/config.js";
 
 // ── Startup validation ──
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -51,6 +52,7 @@ app.use(helmet());
 app.use(express.json({ limit: "1mb" }));
 
 // Mount routes (OCR gets its own body limit)
+app.use("/api/config", configRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/households", householdsRouter);
 app.use("/api/categories", categoriesRouter);

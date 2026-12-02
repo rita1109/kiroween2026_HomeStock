@@ -15,6 +15,12 @@ export default defineConfig({
         target: "http://backend:3001",
         changeOrigin: true,
       },
+      // Socket.io（WebSocket含む）もバックエンドへ中継する
+      "/socket.io": {
+        target: "http://backend:3001",
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
 });

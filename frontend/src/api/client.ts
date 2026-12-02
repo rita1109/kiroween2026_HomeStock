@@ -40,8 +40,21 @@ client.interceptors.response.use(
   },
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem("token");
-      window.location.href = "/login";
+      // ログイン・登録自体の401（パスワード違い等）は画面でエラー表示するため、
+      // リロードせずそのままエラーを返す。トークン失効のときだけログインへ戻す。
+      const url: string = error.config?.url ?? "";
+      const isAuthAttempt =
+        url.includes("/api/auth/login") || url.includes("/api/auth/register");
+      const onPublicPage = ["/login", "/register", "/join"].includes(
+        window.location.pathname
+      );
+
+      if (!isAuthAttempt) {
+        localStorage.removeItem("token");
+        if (!onPublicPage) {
+          window.location.href = "/login";
+        }
+      }
     }
 
     // 構造化エラーレスポンスを ApiError に変換

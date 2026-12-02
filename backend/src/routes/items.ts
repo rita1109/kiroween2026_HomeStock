@@ -111,19 +111,39 @@ router.put("/:id", asyncHandler(async (req, res) => {
     fail("NOT_FOUND", "アイテムが見つかりません");
   }
 
+  // 送られたフィールドだけ更新する。任意項目（期限・金額・メモ等）は
+  // null / 空文字を送ると値を消せるよう、COALESCE ではなく「送信有無」で分岐する。
+  const has = (key: string) =>
+    Object.prototype.hasOwnProperty.call(req.body, key);
+
   const result = await pool.query(
     `UPDATE items
      SET name = COALESCE($1, name),
-         category_id = COALESCE($2, category_id),
-         quantity = COALESCE($3, quantity),
-         expiry_date = COALESCE($4, expiry_date),
-         price = COALESCE($5, price),
-         memo = COALESCE($6, memo),
-         image_url = COALESCE($7, image_url),
+         category_id = CASE WHEN $2::boolean THEN $3::uuid ELSE category_id END,
+         quantity = COALESCE($4, quantity),
+         expiry_date = CASE WHEN $5::boolean THEN $6::date ELSE expiry_date END,
+         price = CASE WHEN $7::boolean THEN $8::int ELSE price END,
+         memo = CASE WHEN $9::boolean THEN $10::text ELSE memo END,
+         image_url = CASE WHEN $11::boolean THEN $12::text ELSE image_url END,
          updated_at = NOW()
-     WHERE id = $8 AND household_id = $9
+     WHERE id = $13 AND household_id = $14
      RETURNING *`,
-    [name, category_id, quantity, expiry_date, price, memo, image_url, id, req.householdId]
+    [
+      name ?? null,
+      has("category_id"),
+      category_id || null,
+      quantity ?? null,
+      has("expiry_date"),
+      expiry_date || null,
+      has("price"),
+      price ?? null,
+      has("memo"),
+      memo || null,
+      has("image_url"),
+      image_url || null,
+      id,
+      req.householdId,
+    ]
   );
 
   const item = result.rows[0];

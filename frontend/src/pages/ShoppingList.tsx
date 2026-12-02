@@ -10,6 +10,7 @@ import {
 import { ApiError } from "../api/client";
 import KiroLoading from "../components/KiroLoading";
 import { useToast } from "../components/Toast";
+import { useRealtimeRefresh } from "../hooks/useRealtime";
 
 export default function ShoppingList() {
   const { showToast } = useToast();
@@ -40,6 +41,9 @@ export default function ShoppingList() {
   useEffect(() => {
     loadItems();
   }, []);
+
+  // 家族が追加・更新・削除したら最新の一覧を取り直す
+  useRealtimeRefresh("shopping:", loadItems);
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();

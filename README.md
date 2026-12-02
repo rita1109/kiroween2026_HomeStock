@@ -18,15 +18,16 @@
 
 ### テンプレート共通
 - アイテムCRUD（登録・編集・削除・一覧）
-- レシート撮影OCR登録（Tesseract.js）
+- レシート撮影OCR登録（Tesseract.js。レシートの状態によって認識精度は変わります）
 - カテゴリ分類 & 在庫数管理
 - 消費期限管理 + 自動通知生成
+- 買い物メモ（家族で共有するチェックリスト）
 - QRコードによる家族共有
-- Kiroキャラクター吹き出しUI（着せ替え対応）
+- Kiroキャラクター吹き出しUI（着せ替え対応・豆知識つき）
 - 3テーマ切り替え（ダーク / ライト / Kiro紫）
-- 設定駆動（Config-driven）アーキテクチャ
+- 設定駆動（Config-driven）アーキテクチャ（アプリ名・機能・セリフ・豆知識をJSONで切り替え）
 - 冪等性キーによる二重送信防止
-- Socket.ioリアルタイム同期
+- Socket.ioによる家族間のリアルタイム同期（在庫・買い物メモの更新を即時反映）
 
 ### おうちストック固有（開発中）
 - お得情報サイト管理
@@ -52,14 +53,32 @@
 ## セットアップ
 
 ```bash
-# 起動（PostgreSQL + Backend + Frontend が立ち上がります）
+# 1. 環境変数ファイルを用意（DBパスワードとJWT秘密鍵。必ず自分の値に変更してください）
+cp .env.example .env        # Windows: copy .env.example .env
+
+# 2. 起動（PostgreSQL + Backend + Frontend が立ち上がります）
 podman compose up -d --build
 
-# アクセス
+# 3. アクセス
 # Frontend: http://localhost:5173
 # Backend:  http://localhost:3001
 # ※ WSL環境の場合は localhost の代わりに WSL の IP を使用
 ```
+
+`.env` は git 管理外です。`JWT_SECRET` が未設定だとバックエンドは起動しません。
+
+### アプリの切り替え
+
+使うアプリは `docker-compose.yml` の `APP_CONFIG` で決まります。
+
+```yaml
+# おうちストック（家庭向け）
+APP_CONFIG: /app/config/homestock.json
+# おうちストック 防災
+# APP_CONFIG: /app/config/homestock-disaster.json
+```
+
+変更後は `podman compose up -d backend` で反映されます。アプリ名・アイコン・機能の表示は、バックエンドの `GET /api/config` を通じて画面に反映されます。
 
 ## Skeleton Crew アピール
 

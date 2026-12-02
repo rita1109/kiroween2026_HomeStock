@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./hooks/useAuth";
 import { KiroCostumeProvider } from "./hooks/useKiroCostume";
 import { ThemeProvider } from "./hooks/useTheme";
+import { AppConfigProvider } from "./hooks/useAppConfig";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
@@ -22,6 +23,7 @@ import { ToastProvider } from "./components/Toast";
 export default function App() {
   return (
     <ThemeProvider>
+      <AppConfigProvider>
       <AuthProvider>
         <KiroCostumeProvider>
           <ToastProvider>
@@ -50,6 +52,7 @@ export default function App() {
           </ToastProvider>
         </KiroCostumeProvider>
       </AuthProvider>
+      </AppConfigProvider>
     </ThemeProvider>
   );
 }

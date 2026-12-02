@@ -11,7 +11,7 @@ import {
 import KiroLoading from "../components/KiroLoading";
 
 export default function Family() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [household, setHousehold] = useState<Household | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,6 +60,7 @@ export default function Family() {
       const created = await createHousehold(householdName);
       // Reload the full household with members
       await loadHousehold(created.id);
+      await refreshUser();
     } catch {
       setError("世帯の作成に失敗しました");
     } finally {
@@ -75,6 +76,7 @@ export default function Family() {
     try {
       const joined = await joinHousehold(inviteCode);
       await loadHousehold(joined.id);
+      await refreshUser();
     } catch {
       setError("招待コードが正しくありません");
     } finally {
