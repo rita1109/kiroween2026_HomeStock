@@ -30,6 +30,8 @@ WORKDIR /app
 COPY backend/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# tsc は .sql を出力しないため、マイグレーションを実行時の場所（dist/db/migrations）へ別にコピーする
+COPY backend/src/db/migrations ./dist/db/migrations
 # 2つのアプリの設定（どちらを使うかは APP_CONFIG で決まる）
 COPY apps ./apps
 COPY --from=tessdata /tessdata ./tessdata

@@ -206,7 +206,7 @@ export default function ItemForm() {
             htmlFor="price"
             className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
           >
-            金額（円）
+            単価（円）<span className="font-normal opacity-70">（1個あたり。出費は 単価 × 数量）</span>
           </label>
           <input
             id="price"

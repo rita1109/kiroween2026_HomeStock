@@ -21,6 +21,7 @@ import ShoppingList from "./pages/ShoppingList";
 import DisasterSettings from "./pages/DisasterSettings";
 import Sufficiency from "./pages/Sufficiency";
 import Checklist from "./pages/Checklist";
+import Expenses from "./pages/Expenses";
 import { ToastProvider } from "./components/Toast";
 
 /** 画面のルート。アプリ固有の画面は、config の機能フラグが有効なときだけ登録する */
@@ -51,6 +52,7 @@ function AppRoutes() {
             </>
           )}
           {features.checklist && <Route path="/disaster/checklist" element={<Checklist />} />}
+          {features.costTracking && <Route path="/expenses" element={<Expenses />} />}
         </Route>
       </Route>
     </Routes>

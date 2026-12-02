@@ -25,6 +25,8 @@ import ocrRouter from "./routes/ocr.js";
 import shoppingRouter from "./routes/shopping.js";
 import configRouter from "./routes/config.js";
 import disasterRouter from "./routes/disaster.js";
+import expensesRouter from "./routes/expenses.js";
+import { runMigrations } from "./db/migrate.js";
 
 // ── Startup validation ──
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -95,6 +97,8 @@ app.use("/api/ocr", ocrRouter);
 app.use("/api/shopping", shoppingRouter);
 // 機能フラグ（personCalculation / checklist）が無効なアプリでは、中で 404 になる
 app.use("/api/disaster", disasterRouter);
+// 機能フラグ（costTracking）が無効なアプリでは、中で 404 になる
+app.use("/api/expenses", expensesRouter);
 
 // Health check
 app.get("/api/health", (_req, res) => {
@@ -136,6 +140,14 @@ io.on("connection", async (socket) => {
 // Start server
 const PORT = process.env.PORT || 3001;
 
-httpServer.listen(PORT, () => {
-  console.log(`🚀 ${appConfig.appIcon} ${appConfig.appName} backend running on port ${PORT}`);
-});
+// スキーマの変更（db/migrations）を、データを消さずに適用してから受け付けを始める
+runMigrations()
+  .then(() => {
+    httpServer.listen(PORT, () => {
+      console.log(`🚀 ${appConfig.appIcon} ${appConfig.appName} backend running on port ${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error("FATAL: データベースのマイグレーションに失敗しました", err);
+    process.exit(1);
+  });

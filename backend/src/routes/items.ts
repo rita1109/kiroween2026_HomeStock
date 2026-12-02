@@ -4,6 +4,9 @@ import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
 import { idempotency } from "../middleware/idempotency.js";
 import { fail, asyncHandler } from "../lib/errors.js";
+import { appConfig } from "../config/app-config.js";
+import { dateInTimeZone, validDate } from "../lib/month.js";
+import { MAX_TOTAL_AMOUNT, MAX_UNIT_PRICE, purchaseAmount, recordPurchase } from "../lib/purchase-history.js";
 
 const router = Router();
 
@@ -58,7 +61,7 @@ router.get("/", asyncHandler(async (req, res) => {
 
 // POST /api/items - create item (with idempotency support)
 router.post("/", idempotency(), asyncHandler(async (req, res) => {
-  const { name, category_id, quantity, expiry_date, price, memo, image_url } =
+  const { name, category_id, quantity, expiry_date, price, memo, image_url, purchased_at } =
     req.body;
 
   if (!name) {
@@ -69,24 +72,70 @@ router.post("/", idempotency(), asyncHandler(async (req, res) => {
     fail("VALIDATION_ERROR", "数量は0以上の数値を指定してください", { field: "quantity" });
   }
 
-  const result = await pool.query(
-    `INSERT INTO items (household_id, category_id, name, quantity, expiry_date, price, memo, image_url, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-     RETURNING *`,
-    [
-      req.householdId,
-      category_id || null,
-      name,
-      quantity ?? 0,
-      expiry_date || null,
-      price ?? null,
-      memo || null,
-      image_url || null,
-      req.userId,
-    ]
-  );
+  // 金額は「単価」（円）。出費の集計に使うので、不正な値は受け付けない
+  if (price !== undefined && price !== null) {
+    if (typeof price !== "number" || !Number.isInteger(price) || price < 0 || price > MAX_UNIT_PRICE) {
+      fail("VALIDATION_ERROR", `金額は0〜${MAX_UNIT_PRICE.toLocaleString("ja-JP")}の整数（円）で指定してください`, { field: "price" });
+    }
+  }
+  if (purchased_at !== undefined && purchased_at !== null && !validDate(purchased_at, dateInTimeZone(new Date()))) {
+    fail("VALIDATION_ERROR", "購入日は今日以前の YYYY-MM-DD で指定してください", { field: "purchased_at" });
+  }
+  const recordsPurchase = appConfig.features.costTracking;
+  if (recordsPurchase && (purchaseAmount(price, quantity ?? 0) ?? 0) > MAX_TOTAL_AMOUNT) {
+    fail("VALIDATION_ERROR", "金額（単価 × 数量）が大きすぎます", { field: "price" });
+  }
 
-  const item = result.rows[0];
+  // アイテムの登録と購入履歴の記録は、同じトランザクションで行う（片方だけ残らないように）
+  const client = await pool.connect();
+  let item;
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `INSERT INTO items (household_id, category_id, name, quantity, expiry_date, price, memo, image_url, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`,
+      [
+        req.householdId,
+        category_id || null,
+        name,
+        quantity ?? 0,
+        expiry_date || null,
+        price ?? null,
+        memo || null,
+        image_url || null,
+        req.userId,
+      ]
+    );
+    item = result.rows[0];
+
+    // 出費の機能が有効なアプリだけ、登録時点の購入として記録する（金額が無い・0 のときは記録されない）
+    if (recordsPurchase) {
+      let categoryName: string | null = null;
+      if (item.category_id) {
+        const category = await client.query(
+          "SELECT name FROM categories WHERE id = $1 AND household_id = $2",
+          [item.category_id, req.householdId]
+        );
+        categoryName = category.rows[0]?.name ?? null;
+      }
+      await recordPurchase(client, {
+        householdId: req.householdId!,
+        itemId: item.id,
+        itemName: item.name,
+        categoryName,
+        quantity: item.quantity,
+        unitPrice: price,
+        purchasedAt: purchased_at ?? undefined,
+      });
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
 
   // Emit socket event if io is available
   const io = req.app.get("io");

@@ -75,10 +75,17 @@ export interface DealSite {
   created_at: Date;
 }
 
+/** 登録した時点の購入の記録。アイテムやカテゴリを消しても残る */
 export interface PurchaseHistory {
   id: string;
-  item_id: string;
+  /** アイテムを削除すると null になる */
+  item_id: string | null;
   household_id: string;
+  /** 登録時のアイテム名・カテゴリ名（削除や名前の変更の影響を受けない） */
+  item_name: string;
+  category_name: string | null;
+  quantity: number;
+  /** 合計金額（単価 × 数量） */
   price: number;
   purchased_at: Date;
   created_at: Date;

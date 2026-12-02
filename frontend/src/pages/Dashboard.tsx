@@ -7,6 +7,7 @@ import { getCategories, type Category } from "../api/categories";
 import { getNotifications, type Notification } from "../api/notifications";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { getShoppingItems } from "../api/shopping";
+import { formatYen, getExpenseSummary, type ExpenseSummary } from "../api/expenses";
 import {
   getChecklist,
   getSufficiency,
@@ -32,19 +33,21 @@ export default function Dashboard() {
   // 機能フラグが有効なアプリだけ取得する（世帯がないうちは取得しない）
   const [sufficiency, setSufficiency] = useState<Sufficiency | null>(null);
   const [checklist, setChecklist] = useState<Checklist | null>(null);
+  const [expenses, setExpenses] = useState<ExpenseSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
-        const [msg, cats, notifs, shopItems, suff, check] = await Promise.all([
+        const [msg, cats, notifs, shopItems, suff, check, expense] = await Promise.all([
           getKiroMessage().catch(() => null),
           getCategories().catch(() => []),
           getNotifications().catch(() => []),
           getShoppingItems().catch(() => []),
           features.personCalculation && !noHousehold ? getSufficiency().catch(() => null) : null,
           features.checklist && !noHousehold ? getChecklist().catch(() => null) : null,
+          features.costTracking && !noHousehold ? getExpenseSummary().catch(() => null) : null,
         ]);
         setKiroMessage(msg);
         setCategories(cats);
@@ -52,6 +55,7 @@ export default function Dashboard() {
         setShoppingCount(shopItems.filter((s: { status: string }) => s.status === "open").length);
         setSufficiency(suff);
         setChecklist(check);
+        setExpenses(expense);
       } catch {
         setError("データの読み込みに失敗しました");
       } finally {
@@ -60,7 +64,7 @@ export default function Dashboard() {
     }
     load();
     // 機能フラグ・世帯の有無が分かってから取り直す
-  }, [features.personCalculation, features.checklist, noHousehold]);
+  }, [features.personCalculation, features.checklist, features.costTracking, noHousehold]);
 
   const unreadNotifications = notifications.filter((n) => !n.is_read);
   const expiryCount = unreadNotifications.filter(
@@ -148,6 +152,32 @@ export default function Dashboard() {
                 </p>
               </button>
             )}
+          </div>
+        </section>
+      )}
+
+      {/* 今月の出費のカード（config-driven: features.costTracking） */}
+      {expenses && (
+        <section>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              onClick={() => navigate("/expenses")}
+              className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
+              style={{ backgroundColor: "var(--color-bg-card)" }}
+            >
+              <span className="text-2xl block mb-1">💰</span>
+              <p className="text-sm text-[var(--color-text-secondary)]">今月の出費</p>
+              <p className="text-xl font-bold text-[var(--color-text-primary)]">{formatYen(expenses.total)}</p>
+              {expenses.previous.total > 0 && expenses.change.amount !== 0 && (
+                <p
+                  className="text-xs"
+                  style={{ color: expenses.change.amount > 0 ? "var(--color-warning)" : "var(--color-success)" }}
+                >
+                  {expenses.change.amount > 0 ? "↑" : "↓"} 前月比 {expenses.change.amount > 0 ? "+" : "−"}
+                  {formatYen(Math.abs(expenses.change.amount))}
+                </p>
+              )}
+            </button>
           </div>
         </section>
       )}

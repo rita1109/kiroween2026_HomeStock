@@ -89,14 +89,21 @@ CREATE TABLE deal_sites (
 );
 
 -- purchase_history (おうちストック)
+-- 登録した時点の購入の記録。アイテムを消しても残るよう、名前・カテゴリ名・数量をコピーして持つ。
+-- price は「単価 × 数量」の合計金額。
+-- 動いているDBの変更は db/migrations/001_purchase_history_snapshot.sql が行う（この定義と同じ形になる）。
 CREATE TABLE purchase_history (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  item_id UUID REFERENCES items(id) ON DELETE CASCADE,
+  item_id UUID REFERENCES items(id) ON DELETE SET NULL,
   household_id UUID REFERENCES households(id) ON DELETE CASCADE,
+  item_name VARCHAR(255) NOT NULL,
+  category_name VARCHAR(100),
+  quantity INT NOT NULL DEFAULT 1,
   price INT NOT NULL,
   purchased_at DATE NOT NULL,
   created_at TIMESTAMP DEFAULT NOW()
 );
+CREATE INDEX idx_purchase_history_household_date ON purchase_history (household_id, purchased_at);
 
 -- household_disaster_settings (防災)
 CREATE TABLE household_disaster_settings (

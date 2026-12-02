@@ -49,6 +49,23 @@ export interface KiroConfig {
   };
   /** 備蓄充足率・避難袋チェックリストの画面で出すセリフ（機能が有効なアプリだけ設定する） */
   stockScreens?: StockScreenMessages;
+  /** 出費サマリー画面で出すセリフ（features.costTracking が有効なアプリだけ設定する） */
+  expenseScreens?: ExpenseScreenMessages;
+}
+
+/**
+ * 出費サマリーのセリフのテンプレート。
+ * `{total}`（今月の合計）、`{diff}`（前月との差の金額）、`{rate}`（増減率の%）を埋めて返す。
+ */
+export interface ExpenseScreenMessages {
+  /** その月に記録がないとき */
+  empty: string[];
+  /** 前月に記録がなく、比べられないとき */
+  noPrevious: string[];
+  increase: string[];
+  decrease: string[];
+  /** 前月と同じ金額のとき */
+  steady: string[];
 }
 
 /**

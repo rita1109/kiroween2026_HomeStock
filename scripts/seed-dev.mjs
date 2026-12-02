@@ -20,6 +20,8 @@
  *
  * 既存のアカウントに入れたいときは、SEED_EMAIL と SEED_PASSWORD にそのアカウントを指定する。
  * seed.json の期限は「今日から N 日後」（expiresInDays）なので、いつ実行しても期限の警告が出る。
+ * purchasedMonthsAgo を指定した在庫は、N か月前の 15 日に買ったものとして出費に記録される
+ * （前月比のデモ用）。すでに登録済みの在庫には記録されないので、出費を見たいときは新しいアカウントで実行する。
  */
 
 import { readFile } from "node:fs/promises";
@@ -101,6 +103,15 @@ async function api(method, path, { body, token } = {}) {
 }
 
 // ── データ ──
+/** N か月前の 15 日（前月比のデモ用に、過去の月の購入を作る）。15 日なら、どの月でも今日より前になる */
+function dateMonthsAgo(months) {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - months);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-15`;
+}
+
 function dateInDays(days) {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -206,6 +217,8 @@ async function main() {
         quantity: item.quantity,
         price: item.price,
         expiry_date: item.expiresInDays === undefined ? null : dateInDays(item.expiresInDays),
+        // 出費の機能があるアプリだけ、過去の月の購入として記録される（purchasedMonthsAgo）
+        ...(item.purchasedMonthsAgo ? { purchased_at: dateMonthsAgo(item.purchasedMonthsAgo) } : {}),
       },
     });
     itemsCreated++;

@@ -280,7 +280,8 @@ export default function ScanReceipt() {
                   value={item.price ?? ""}
                   onChange={(e) => updateItem(item.key, "price", e.target.value ? Number(e.target.value) : 0)}
                   className="w-20 px-2 py-1.5 rounded-lg border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-                  placeholder="金額"
+                  placeholder="単価"
+                  aria-label="単価（円）"
                 />
               </div>
 
@@ -298,6 +299,10 @@ export default function ScanReceipt() {
           </div>
         ))}
       </div>
+
+      <p className="text-xs text-[var(--color-text-secondary)]">
+        ¥は<strong>1個あたりの単価</strong>です。出費は 単価 × 数量 で記録されます。レシートの金額は、その行の合計のことが多いので、数量は1のままにしてください。
+      </p>
 
       {missingCategory && (
         <p className="text-xs text-[var(--color-warning)]">
