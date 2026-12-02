@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "作業終了時の型チェックとテスト",
+      "trigger": "Stop",
+      "description": "エージェントが作業を終えるときに、バックエンド・フロントエンドの型チェックとバックエンドのテストを実行する。失敗したら直してから終える。ソースが前回の成功から変わっていなければ何もしない。",
+      "action": {
+        "type": "command",
+        "command": "node ./scripts/hooks/verify-project.mjs --mode stop",
+        "timeout": 300
+      }
+    }
+  ]
+}

@@ -2,9 +2,9 @@
   "version": "v1",
   "hooks": [
     {
-      "name": "DB削除コマンドの確認",
+      "name": "DB削除コマンドのブロック",
       "trigger": "PreToolUse",
-      "description": "podman/docker compose の down -v や volume rm など、データベースの保存領域を消すコマンドの前に確認を求める。開発中に down -v で登録済みアカウントが消えた事故を受けて追加。",
+      "description": "podman/docker compose の down -v や volume rm など、データベースの保存領域を消すコマンドをブロックする。開発中に down -v で登録済みアカウントが消えた事故を受けて追加。ユーザーが了承した場合だけ、コマンドに ALLOW_VOLUME_DELETE を含めて再実行できる。",
       "matcher": "^(execute_pwsh|executeBash|bash|shell)$",
       "action": {
         "type": "command",

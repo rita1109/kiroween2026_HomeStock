@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "git commit/push 前のセキュリティ検査",
+      "trigger": "PreToolUse",
+      "description": "git commit / git push の前に、秘密情報・危険なコード・依存関係の脆弱性（npm audit）を検査し、問題があればブロックする。エージェントは指摘を直してから再実行する。",
+      "matcher": "^(execute_pwsh|executeBash|bash|shell)$",
+      "action": {
+        "type": "command",
+        "command": "node ./scripts/hooks/security-gate.mjs",
+        "timeout": 180
+      }
+    }
+  ]
+}

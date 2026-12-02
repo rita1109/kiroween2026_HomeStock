@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 /**
- * Kiro フック（PreToolUse）: データベースの保存領域を消すコマンドの前に、実行してよいか確認する。
+ * Kiro フック（PreToolUse）: データベースの保存領域を消すコマンドを止める。
  *
  * 開発中に `podman compose down -v` を実行し、登録済みのアカウントや在庫データが
  * 消えたことがあるため。`-v` / `--volumes` は、コンテナだけでなくデータごと削除する。
  *
- * Kiro から渡される JSON（標準入力）の形式には依存せず、文字列全体からコマンドを探す。
+ * 止めたあと、ユーザーが明示的に了承した場合に限り、コマンドに
+ * `ALLOW_VOLUME_DELETE` という語を含めて再実行すれば通る（例: `REM ALLOW_VOLUME_DELETE` を付ける）。
  * 該当しなければ何も出力せず、そのまま実行させる。
  */
+import { fileURLToPath } from "node:url";
+import { block, commandOf, parsePayload, readStdin } from "./lib.mjs";
 
-let input = "";
-process.stdin.setEncoding("utf8");
-for await (const chunk of process.stdin) input += chunk;
+export const ESCAPE_WORD = "ALLOW_VOLUME_DELETE";
 
 export function isVolumeDelete(text) {
   // compose の down に -v / -fv など / --volumes が付いている
@@ -22,16 +23,18 @@ export function isVolumeDelete(text) {
   return composeDownWithVolumes.test(text) || volumeCommand.test(text);
 }
 
-if (isVolumeDelete(input)) {
-  console.log(
-    JSON.stringify({
-      hookSpecificOutput: {
-        permissionDecision: "ask",
-        permissionDecisionReason:
-          "データベースの保存領域（ボリューム）を削除するコマンドです。" +
-          "登録済みのアカウント・世帯・在庫がすべて消えます。実行してよいか確認してください。" +
-          "コンテナだけ止めるなら -v を付けずに実行できます。",
-      },
-    })
+async function main() {
+  const raw = await readStdin();
+  // 形式が想定外のときは、入力全体を対象にして取りこぼさない
+  const command = commandOf(parsePayload(raw)) || raw;
+  if (!isVolumeDelete(command)) return;
+  if (command.includes(ESCAPE_WORD)) return;
+  block(
+    "ブロックしました: データベースの保存領域（ボリューム）を削除するコマンドです。" +
+      "登録済みのアカウント・世帯・在庫がすべて消えます。\n" +
+      "コンテナだけ止めるなら -v を付けずに実行してください。" +
+      `\nデータを消してよいとユーザーが明示的に了承した場合だけ、コマンドに ${ESCAPE_WORD} を含めて再実行できます。`
   );
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

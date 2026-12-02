@@ -188,9 +188,14 @@ spec を書く過程で、実装前に設計上の問題が見つかりました
 
 | フック | 防ぐもの |
 |---|---|
-| `confirm-volume-delete` | `compose down -v` で、登録済みのアカウントや在庫データが黙って消えること。実行前に確認を求める（`scripts/hooks/` にテストあり） |
+| `security-gate-before-push` | 秘密情報・危険なコード・脆弱な依存関係がそのまま GitHub に上がること。`git commit` / `git push` の前に検査し、問題があればブロックする。エージェントは指摘を直してから再実行する（PreToolUse） |
+| `verify-on-agent-stop` / `verify-subagent-work` | 作業が終わったと報告されても、型チェックやテストが通っていないこと。エージェント終了時（Stop）とサブエージェント終了時（SubagentStop）に実行し、失敗したら直させる |
+| `spec-task-preflight` / `spec-task-verify` / `spec-task-trace` | spec のタスクを、環境が整わないまま始めること、検証せずに完了扱いにすること、受け入れ基準と突き合わせずに終えること（PreTaskExec / PostTaskExec） |
+| `confirm-volume-delete` | `compose down -v` で、登録済みのアカウントや在庫データが黙って消えること。実行をブロックする。ユーザーが了承したときだけ `ALLOW_VOLUME_DELETE` を付けて再実行できる |
 | `schema-and-deps-reminder` | `init.sql` の変更が既存DBに反映されないこと、`package.json` の変更後にコンテナの再ビルドを忘れること |
 | `app-config-consistency` | `apps/*/config.json` を変えたとき、2つのアプリの構造の不一致や、型・サンプルデータへの反映漏れ |
+
+フックの実体は `scripts/hooks/` にあり、単体テスト（`node --test scripts/hooks/*.test.mjs`）があります。セキュリティ検査の対象は、API キー・秘密鍵・認証情報つき URL・`.env` の追跡・SQL への文字列連結・`eval`・無制限の CORS・TLS 検証の無効化・`npm audit`（high 以上）です。誤検知の行は `security-gate:ignore` で除外できます。
 
 ### そのほか
 - **BudgetAppの設計パターンの取り込み**: 別のプロジェクト（家計簿アプリ）の構造化エラー・冪等性キー・ドキュメント構成を分析し、使えるものだけを取り入れました。

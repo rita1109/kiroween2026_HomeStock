@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "サブエージェントの成果の検証",
+      "trigger": "SubagentStop",
+      "description": "サブエージェントが作業を終えるときに、型チェックとテストを実行する。失敗したらサブエージェントに作業を続けさせる（SubagentStop は CLI V3 のみ対応）。",
+      "action": {
+        "type": "command",
+        "command": "node ./scripts/hooks/verify-project.mjs --mode subagent",
+        "timeout": 300
+      }
+    }
+  ]
+}

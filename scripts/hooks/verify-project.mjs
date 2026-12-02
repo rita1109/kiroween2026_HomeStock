@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+/**
+ * Kiro フック共通の検証スクリプト。モードで呼び出し元を切り替える。
+ *
+ *   --mode stop       Agent Stop（エージェントの作業が終わったとき）
+ *   --mode subagent   SubagentStop（サブエージェントの作業が終わったとき）
+ *   --mode post-task  PostTaskExec（仕様のタスクを 1 つ実行し終えたとき）
+ *   --mode pre-task   PreTaskExec（タスクを始める前。開発用コンテナが動いているかだけ確認する）
+ *
+ * 検証の中身（stop / subagent / post-task）:
+ *   - バックエンドとフロントエンドの型チェック（tsc --noEmit。コンテナ内で実行）
+ *   - バックエンドのテスト（npm test）
+ *   - フック用スクリプトのテスト（node --test scripts/hooks）
+ *
+ * 失敗したら終了コード 2 で、標準エラー出力と標準出力に結果を出す。
+ * ソースが前回の成功時から変わっていなければ何もしない（指紋で判定。状態は .git 内に保存）。
+ * 同じ失敗が続いても止め続けないよう、同じ状態で 3 回失敗したら警告だけにして通す。
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parsePayload, readStdin, run } from "./lib.mjs";
+
+const BACKEND = "homestock-backend-1";
+const FRONTEND = "homestock-frontend-1";
+const MAX_REPEATED_FAILURES = 3;
+const MAX_REPORT_CHARS = 2500; // フックの出力が 3000 文字を超えるとファイルに退避されるため
+
+const root = process.env.VERIFY_ROOT || fileURLToPath(new URL("../../", import.meta.url));
+
+function parseMode(argv) {
+  const i = argv.indexOf("--mode");
+  const mode = i >= 0 ? argv[i + 1] : "";
+  if (!["stop", "subagent", "post-task", "pre-task"].includes(mode)) {
+    console.error("使い方: verify-project.mjs --mode stop|subagent|post-task|pre-task");
+    process.exit(2);
+  }
+  return mode;
+}
+
+/** 実行中のコンテナ名一覧。podman が使えなければ null */
+function runningContainers() {
+  const r = run("podman", ["ps", "--format", "{{.Names}}"]);
+  if (r.status !== 0) return null;
+  return new Set(r.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean));
+}
+
+/** 検証対象ソースの指紋。変更がなければ前回と同じ値になる */
+export function fingerprint(rootDir) {
+  const listed = run("git", ["-C", rootDir, "ls-files", "-c", "-o", "--exclude-standard", "--", "backend", "frontend", "config", "apps", "scripts"]);
+  if (listed.status !== 0) throw new Error(`git ls-files が失敗しました: ${listed.stderr.trim()}`);
+  const hash = createHash("sha1");
+  for (const file of listed.stdout.split(/\r?\n/).filter(Boolean).sort()) {
+    hash.update(file);
+    try {
+      hash.update(readFileSync(join(rootDir, file)));
+    } catch {
+      hash.update("<deleted>");
+    }
+  }
+  return hash.digest("hex");
+}
+
+function statePath(rootDir) {
+  const r = run("git", ["-C", rootDir, "rev-parse", "--git-dir"]);
+  const dir = r.stdout.trim() || ".git";
+  return join(rootDir, dir, "homestock-verify-state.json");
+}
+
+function loadState(path) {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+const tail = (text, n = 25) => text.trim().split(/\r?\n/).slice(-n).join("\n");
+
+function checks(containers) {
+  const list = [];
+  if (containers.has(BACKEND)) {
+    list.push({ name: "バックエンドの型チェック", cmd: "podman", args: ["exec", "-w", "/app", BACKEND, "npx", "tsc", "--noEmit", "-p", "tsconfig.json"] });
+    list.push({ name: "バックエンドのテスト", cmd: "podman", args: ["exec", "-w", "/app", BACKEND, "npm", "test"] });
+  }
+  if (containers.has(FRONTEND)) {
+    list.push({ name: "フロントエンドの型チェック", cmd: "podman", args: ["exec", "-w", "/app", FRONTEND, "npx", "tsc", "--noEmit", "-p", "tsconfig.json"] });
+  }
+  list.push({ name: "フック用スクリプトのテスト", cmd: process.execPath, args: ["--test", "scripts/hooks/*.test.mjs"], cwd: root });
+  return list;
+}
+
+function preTask() {
+  const containers = runningContainers();
+  if (containers === null) {
+    console.log("pre-task: podman に接続できないため、開発用コンテナの確認を飛ばしました。");
+    return 0;
+  }
+  const missing = [BACKEND, FRONTEND].filter((n) => !containers.has(n));
+  if (missing.length > 0) {
+    process.stderr.write(
+      `pre-task: 開発用コンテナが動いていません（${missing.join(", ")}）。` +
+        "タスクの結果を検証できないため、先に `podman compose up -d`（またはアプリ別の compose ファイル付き）で起動してください。\n"
+    );
+    return 2;
+  }
+  console.log("pre-task: 開発用コンテナは起動済みです。このタスクの完了後に型チェックとテストを自動で実行します。");
+  return 0;
+}
+
+function verify(mode) {
+  const containers = runningContainers();
+  if (containers === null || !containers.has(BACKEND)) {
+    console.log(`${mode}: 開発用コンテナが動いていないため、型チェックとテストを飛ばしました。コンテナを起動して検証してください。`);
+    return 0;
+  }
+
+  const path = statePath(root);
+  const state = loadState(path);
+  const fp = fingerprint(root);
+  if (state.passedFingerprint === fp) return 0; // 前回の成功から変更なし
+
+  const failures = [];
+  for (const check of checks(containers)) {
+    const r = run(check.cmd, check.args, { cwd: check.cwd ?? root });
+    if (r.status !== 0) failures.push(`■ ${check.name} が失敗\n${tail(`${r.stdout}\n${r.stderr}`)}`);
+  }
+
+  if (failures.length === 0) {
+    writeFileSync(path, JSON.stringify({ passedFingerprint: fp }));
+    console.log(`${mode}: 型チェックとテストに成功しました。`);
+    return 0;
+  }
+
+  const repeated = state.failedFingerprint === fp ? (state.failedCount ?? 0) + 1 : 1;
+  writeFileSync(path, JSON.stringify({ failedFingerprint: fp, failedCount: repeated }));
+
+  let report = failures.join("\n\n");
+  if (report.length > MAX_REPORT_CHARS) report = `${report.slice(0, MAX_REPORT_CHARS)}\n…（以下省略）`;
+
+  if (repeated >= MAX_REPEATED_FAILURES) {
+    console.log(`${mode}: 同じ状態で ${repeated} 回失敗しています。止め続けないよう今回は通します。ユーザーに未解決の失敗として報告してください。\n${report}`);
+    return 0;
+  }
+  const message = `${mode}: 検証に失敗しました。直してから完了を報告してください。\n${report}`;
+  process.stderr.write(`${message}\n`);
+  console.log(message);
+  // SubagentStop は exit 1 + stderr で「作業を続けさせる」仕様。それ以外は exit 2
+  return mode === "subagent" ? 1 : 2;
+}
+
+async function main() {
+  const mode = parseMode(process.argv.slice(2));
+  try {
+    parsePayload(await readStdin()); // 入力は使わないが、読み切っておく
+    process.exitCode = mode === "pre-task" ? preTask() : verify(mode);
+  } catch (error) {
+    // 検証そのものが壊れたときは、作業を止めず原因だけ伝える
+    console.log(`${mode}: 検証スクリプトでエラーが起きました。${error instanceof Error ? error.message : error}`);
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

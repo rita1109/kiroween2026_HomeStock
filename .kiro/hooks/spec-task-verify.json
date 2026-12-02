@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "仕様タスク完了後の検証",
+      "trigger": "PostTaskExec",
+      "description": "仕様のタスクを 1 つ実行し終えたら、型チェックとテストを実行する。失敗したらそのタスクを完了扱いにせず直す。",
+      "action": {
+        "type": "command",
+        "command": "node ./scripts/hooks/verify-project.mjs --mode post-task",
+        "timeout": 300
+      }
+    }
+  ]
+}

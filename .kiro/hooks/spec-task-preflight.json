@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "仕様タスク開始前の環境確認",
+      "trigger": "PreTaskExec",
+      "description": "仕様（.kiro/specs）のタスクを始める前に、開発用コンテナが動いているか確認する。動いていなければ、結果を検証できないためタスクの開始を止める。",
+      "action": {
+        "type": "command",
+        "command": "node ./scripts/hooks/verify-project.mjs --mode pre-task",
+        "timeout": 30
+      }
+    }
+  ]
+}
