@@ -1,0 +1,95 @@
+# 本番（Lightsail など1台のサーバー）用。開発用の docker-compose.yml とは別物。
+#
+#   cp .env.prod.example .env.prod      # 値を編集する
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+#
+# 構成: web(Caddy: HTTPS・画面配信・中継) → backend-home / backend-disaster → db(PostgreSQL)
+# 公開するのは web の 80 / 443 だけ。DB とバックエンドはサーバーの外に公開しない。
+
+# 開発用と同じプロジェクト名だと、DBのボリュームを共有して上書きしてしまうため分ける
+name: homestock-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-homestock}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD を .env.prod に設定してください}
+      POSTGRES_DB: homestock
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+      - ./backend/src/db/init.sql:/sql/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-homestock}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend-home:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.prod
+    restart: unless-stopped
+    environment:
+      APP_CONFIG: /app/config/homestock.json
+      DATABASE_URL: postgresql://${POSTGRES_USER:-homestock}:${POSTGRES_PASSWORD}@db:5432/homestock
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET を .env.prod に設定してください（32文字以上）}
+      FRONTEND_URL: ${HOME_URL:?HOME_URL を .env.prod に設定してください}
+      TRUST_PROXY: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3001/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  backend-disaster:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.prod
+    restart: unless-stopped
+    environment:
+      APP_CONFIG: /app/config/homestock-disaster.json
+      DATABASE_URL: postgresql://${POSTGRES_USER:-homestock}:${POSTGRES_PASSWORD}@db:5432/homestock_disaster
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET を .env.prod に設定してください（32文字以上）}
+      FRONTEND_URL: ${DISASTER_URL:?DISASTER_URL を .env.prod に設定してください}
+      TRUST_PROXY: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3001/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.prod
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      HOME_HOST: ${HOME_HOST:?HOME_HOST を .env.prod に設定してください}
+      DISASTER_HOST: ${DISASTER_HOST:?DISASTER_HOST を .env.prod に設定してください}
+    volumes:
+      - caddy_data:/data # 取得した証明書（消すと再取得になり、発行回数の制限に当たることがある）
+      - caddy_config:/config
+    depends_on:
+      backend-home:
+        condition: service_healthy
+      backend-disaster:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

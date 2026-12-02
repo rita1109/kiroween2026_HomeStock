@@ -67,7 +67,16 @@ podman compose up -d --build
 
 `.env` は git 管理外です。`JWT_SECRET` が未設定だとバックエンドは起動しません。
 
-### アプリの切り替え
+### 本番環境（AWS Lightsail）
+
+1台のサーバーで2つのアプリを HTTPS で公開できます。手順は [docs/06_Lightsailデプロイ手順.md](docs/06_Lightsailデプロイ手順.md) を参照してください。
+
+```bash
+cp .env.prod.example .env.prod   # 値を編集
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+```
+
+### アプリの切り替え（開発環境）
 
 使うアプリは `docker-compose.yml` の `APP_CONFIG` で決まります。
 

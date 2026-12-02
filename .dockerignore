@@ -1,0 +1,11 @@
+# 本番イメージのビルド（コンテキスト = リポジトリのルート）で、秘密や不要なファイルを送らない
+.git
+.env
+.env.*
+!.env.example
+!.env.prod.example
+**/node_modules
+**/dist
+*.log
+docs
+design-doc.md

@@ -67,9 +67,16 @@ let workerPromise: Promise<Worker> | null = null;
 let pending = 0;
 let queue: Promise<unknown> = Promise.resolve();
 
+// 本番イメージには日本語・英語の言語データを同梱し、起動後にネットから取得しない。
+// TESSDATA_PATH が未設定の開発時は、従来どおり初回に自動ダウンロードする。
+const TESSDATA_PATH = process.env.TESSDATA_PATH;
+
 function getWorker(): Promise<Worker> {
   if (!workerPromise) {
-    workerPromise = createWorker("jpn+eng").catch((err) => {
+    const options = TESSDATA_PATH
+      ? { langPath: TESSDATA_PATH, cachePath: "/tmp/tesseract" }
+      : undefined;
+    workerPromise = createWorker("jpn+eng", 1, options).catch((err) => {
       workerPromise = null;
       throw err;
     });

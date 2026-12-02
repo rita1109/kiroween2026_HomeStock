@@ -1,0 +1,53 @@
+# 1台のサーバーで「おうちストック」と「おうちストック 防災」の2つを公開する。
+# ホスト名で振り分け、どちらも同じ画面ファイルを配信する。
+# アプリ名や機能の違いは、各バックエンドの GET /api/config が決める。
+#
+# HOME_HOST / DISASTER_HOST に https:// のない「ドメイン名」を入れると、
+#   Caddy が Let's Encrypt の証明書を自動で取得して HTTPS にする（80/443 の開放が必要）。
+# "http://home.localhost" のように http:// を付けると、HTTPS を使わず HTTP で動く（手元の確認用）。
+
+(common) {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+(app) {
+	import common
+
+	handle /api/* {
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy {args[0]}:3001
+	}
+
+	handle /socket.io/* {
+		reverse_proxy {args[0]}:3001
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+
+		# ビルドで名前にハッシュが付くファイルは長く、HTMLは毎回確認させる
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@pages not path /assets/*
+		header @pages Cache-Control "no-cache"
+
+		file_server
+	}
+}
+
+{$HOME_HOST} {
+	import app backend-home
+}
+
+{$DISASTER_HOST} {
+	import app backend-disaster
+}

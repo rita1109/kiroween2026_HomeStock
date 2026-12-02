@@ -1,0 +1,2 @@
+# シェルスクリプトは常に LF（Windows で CRLF になるとコンテナ内で動かない）
+*.sh text eol=lf

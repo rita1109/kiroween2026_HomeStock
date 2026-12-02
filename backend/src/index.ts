@@ -6,6 +6,12 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 import { appConfig } from "./config/app-config.js";
 import { errorHandler } from "./middleware/error-handler.js";
+import {
+  apiLimiter,
+  loginLimiter,
+  registerLimiter,
+  ocrLimiter,
+} from "./middleware/rate-limit.js";
 import pool from "./config/database.js";
 
 // Route imports
@@ -26,10 +32,26 @@ if (!JWT_SECRET) {
   process.exit(1);
 }
 
+// 本番では、短い秘密鍵や開発用の既定値のままの起動を許さない
+if (process.env.NODE_ENV === "production") {
+  if (JWT_SECRET.length < 32 || JWT_SECRET.startsWith("dev-secret")) {
+    console.error(
+      "FATAL: JWT_SECRET is too weak for production (use 32+ random characters)"
+    );
+    process.exit(1);
+  }
+}
+
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
 const app = express();
 const httpServer = createServer(app);
+
+// リバースプロキシ（Caddy）の背後では、実際のクライアントIPを X-Forwarded-For から読む。
+// レート制限がIP単位で働くために必要。値は信頼するプロキシの段数。
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
 
 // Socket.io setup
 const io = new Server(httpServer, {
@@ -44,14 +66,23 @@ app.set("io", io);
 
 // ── Middleware ──
 
-// [FIX] CORS: restrict to actual frontend origin (was: allow all)
+// CORS: restrict to actual frontend origin
 app.use(cors({ origin: FRONTEND_URL }));
 app.use(helmet());
 
-// Default body limit 1MB, OCR route overrides to 10MB
+// 画像を送る OCR だけ 10MB まで許可する。
+// 全体用のパーサー（1MB）より先に登録すること。先に本文を読んだパーサーが優先され、
+// 後ろにある全体用はスキップされる。順序を逆にすると OCR の画像が 413 で弾かれる。
+app.use("/api/ocr", express.json({ limit: "10mb" }));
 app.use(express.json({ limit: "1mb" }));
 
-// Mount routes (OCR gets its own body limit)
+// Rate limiting
+app.use("/api", apiLimiter);
+app.use("/api/auth/login", loginLimiter);
+app.use("/api/auth/register", registerLimiter);
+app.use("/api/ocr", ocrLimiter);
+
+// Mount routes
 app.use("/api/config", configRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/households", householdsRouter);
@@ -59,7 +90,7 @@ app.use("/api/categories", categoriesRouter);
 app.use("/api/items", itemsRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/kiro", kiroRouter);
-app.use("/api/ocr", express.json({ limit: "10mb" }), ocrRouter);
+app.use("/api/ocr", ocrRouter);
 app.use("/api/shopping", shoppingRouter);
 
 // Health check
@@ -71,7 +102,7 @@ app.get("/api/health", (_req, res) => {
 app.use(errorHandler);
 
 // ── Socket.io with authentication ──
-// [FIX] Verify JWT on connection and restrict room joins to user's own household
+// Verify JWT on connection and restrict room joins to user's own household
 io.on("connection", async (socket) => {
   const token = socket.handshake.auth?.token as string | undefined;
   if (!token) {
@@ -80,7 +111,9 @@ io.on("connection", async (socket) => {
   }
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { userId: string };
+    const payload = jwt.verify(token, JWT_SECRET, {
+      algorithms: ["HS256"],
+    }) as { userId: string };
     const result = await pool.query(
       "SELECT household_id FROM household_members WHERE user_id = $1 LIMIT 1",
       [payload.userId]
