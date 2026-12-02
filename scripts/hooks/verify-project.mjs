@@ -20,7 +20,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parsePayload, readStdin, run } from "./lib.mjs";
+import { checkAppConfigs } from "./check-app-config.mjs";
+import { logHookEvent, parsePayload, readStdin, run } from "./lib.mjs";
 
 const BACKEND = "homestock-backend-1";
 const FRONTEND = "homestock-frontend-1";
@@ -94,10 +95,12 @@ function checks(containers) {
 function preTask() {
   const containers = runningContainers();
   if (containers === null) {
+    logHookEvent("verify-project", { mode: "pre-task", result: "skipped-no-podman" });
     console.log("pre-task: podman に接続できないため、開発用コンテナの確認を飛ばしました。");
     return 0;
   }
   const missing = [BACKEND, FRONTEND].filter((n) => !containers.has(n));
+  logHookEvent("verify-project", { mode: "pre-task", result: missing.length > 0 ? "blocked-containers-down" : "ok" });
   if (missing.length > 0) {
     process.stderr.write(
       `pre-task: 開発用コンテナが動いていません（${missing.join(", ")}）。` +
@@ -110,31 +113,43 @@ function preTask() {
 }
 
 function verify(mode) {
-  const containers = runningContainers();
-  if (containers === null || !containers.has(BACKEND)) {
-    console.log(`${mode}: 開発用コンテナが動いていないため、型チェックとテストを飛ばしました。コンテナを起動して検証してください。`);
-    return 0;
-  }
+  const containers = runningContainers() ?? new Set();
+  // コンテナが無いときも、コンテナを使わない検査（設定の整合・フック用テスト）は行う
+  const complete = containers.has(BACKEND);
 
   const path = statePath(root);
   const state = loadState(path);
   const fp = fingerprint(root);
-  if (state.passedFingerprint === fp) return 0; // 前回の成功から変更なし
+  if (complete && state.passedFingerprint === fp) {
+    logHookEvent("verify-project", { mode, result: "skipped-unchanged" });
+    return 0; // 前回の成功から変更なし
+  }
 
   const failures = [];
+  const configProblems = checkAppConfigs(root);
+  if (configProblems.length > 0) {
+    failures.push(`■ アプリ設定の整合チェックが失敗\n${configProblems.map((p) => `  - ${p}`).join("\n")}`);
+  }
   for (const check of checks(containers)) {
     const r = run(check.cmd, check.args, { cwd: check.cwd ?? root });
     if (r.status !== 0) failures.push(`■ ${check.name} が失敗\n${tail(`${r.stdout}\n${r.stderr}`)}`);
   }
 
   if (failures.length === 0) {
+    if (!complete) {
+      logHookEvent("verify-project", { mode, result: "partial-no-containers" });
+      console.log(`${mode}: 開発用コンテナが動いていないため、型チェックとバックエンドのテストは飛ばしました（設定の整合とフックのテストは成功）。コンテナを起動して検証してください。`);
+      return 0;
+    }
     writeFileSync(path, JSON.stringify({ passedFingerprint: fp }));
+    logHookEvent("verify-project", { mode, result: "passed" });
     console.log(`${mode}: 型チェックとテストに成功しました。`);
     return 0;
   }
 
   const repeated = state.failedFingerprint === fp ? (state.failedCount ?? 0) + 1 : 1;
   writeFileSync(path, JSON.stringify({ failedFingerprint: fp, failedCount: repeated }));
+  logHookEvent("verify-project", { mode, result: "failed", repeated, failedChecks: failures.length });
 
   let report = failures.join("\n\n");
   if (report.length > MAX_REPORT_CHARS) report = `${report.slice(0, MAX_REPORT_CHARS)}\n…（以下省略）`;

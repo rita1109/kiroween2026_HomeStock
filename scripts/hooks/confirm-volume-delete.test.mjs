@@ -1,9 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("./confirm-volume-delete.mjs", import.meta.url));
+// 本物のフック記録（.kiro/hooks.log）を、テストで汚さない
+const testEnv = { ...process.env, HOOK_LOG_ROOT: mkdtempSync(join(tmpdir(), "hs-volume-log-")) };
 
 /** フックを実際のプロセスとして実行し、Kiro と同じように JSON を標準入力へ渡す */
 function runHook(command) {
@@ -12,7 +17,7 @@ function runHook(command) {
     tool_name: "execute_pwsh",
     tool_input: { command },
   });
-  return spawnSync(process.execPath, [script], { input: payload, encoding: "utf8" });
+  return spawnSync(process.execPath, [script], { input: payload, encoding: "utf8", env: testEnv });
 }
 
 const blocks = (command) => {
@@ -55,6 +60,6 @@ test("データを消さない操作は止めない", () => {
 });
 
 test("JSON でない入力でも取りこぼさない", () => {
-  const r = spawnSync(process.execPath, [script], { input: "podman compose down -v", encoding: "utf8" });
+  const r = spawnSync(process.execPath, [script], { input: "podman compose down -v", encoding: "utf8", env: testEnv });
   assert.equal(r.status, 2);
 });

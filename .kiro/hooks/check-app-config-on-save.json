@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "アプリ設定の機械チェック",
+      "trigger": "PostFileSave",
+      "description": "apps/*/config.json と seed.json を保存したときに、2つのアプリのキーの揃い方、必須キー、seed のカテゴリが config に存在するかをスクリプトで確かめる。",
+      "matcher": "apps[\\\\/][^\\\\/]+[\\\\/](config|seed)\\.json$",
+      "action": {
+        "type": "command",
+        "command": "node ./scripts/hooks/check-app-config.mjs",
+        "timeout": 20
+      }
+    }
+  ]
+}

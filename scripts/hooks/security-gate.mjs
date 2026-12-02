@@ -22,7 +22,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, copyFileSync }
 import { tmpdir } from "node:os";
 import { join, extname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { block, commandOf, parsePayload, readStdin, run } from "./lib.mjs";
+import { block, commandOf, logHookEvent, parsePayload, readStdin, run } from "./lib.mjs";
 
 export const IGNORE_MARKER = "security-gate:ignore";
 
@@ -264,10 +264,16 @@ async function main() {
     const result = runGate({ root, command });
     if (!result.checked) return;
     const report = formatReport(result);
+    logHookEvent("security-gate", {
+      result: result.problems.length > 0 ? "blocked" : "ok",
+      problems: result.problems.map((p) => p.rule),
+      warnings: result.warnings.length,
+    });
     if (result.problems.length > 0) block(report);
     console.log(`security-gate: OK（${result.fileCount} ファイルを検査）${report ? `\n${report}` : ""}`);
   } catch (error) {
     // 検査が壊れたときは通さない
+    logHookEvent("security-gate", { result: "error" });
     block(`security-gate: 検査中にエラーが起きたため止めました。${error instanceof Error ? error.message : error}`);
   }
 }

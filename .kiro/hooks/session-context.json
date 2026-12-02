@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "セッション開始時の現在地の共有",
+      "trigger": "SessionStart",
+      "description": "セッション開始時に、git の状態・開発用コンテナの起動状況・仕様ごとのタスク進捗をエージェントに渡す。セッションが変わっても、どこまで進んだかを引き継ぐ。",
+      "action": {
+        "type": "command",
+        "command": "node ./scripts/hooks/session-context.mjs",
+        "timeout": 20
+      }
+    }
+  ]
+}

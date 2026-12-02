@@ -193,7 +193,11 @@ spec を書く過程で、実装前に設計上の問題が見つかりました
 | `spec-task-preflight` / `spec-task-verify` / `spec-task-trace` | spec のタスクを、環境が整わないまま始めること、検証せずに完了扱いにすること、受け入れ基準と突き合わせずに終えること（PreTaskExec / PostTaskExec） |
 | `confirm-volume-delete` | `compose down -v` で、登録済みのアカウントや在庫データが黙って消えること。実行をブロックする。ユーザーが了承したときだけ `ALLOW_VOLUME_DELETE` を付けて再実行できる |
 | `schema-and-deps-reminder` | `init.sql` の変更が既存DBに反映されないこと、`package.json` の変更後にコンテナの再ビルドを忘れること |
-| `app-config-consistency` | `apps/*/config.json` を変えたとき、2つのアプリの構造の不一致や、型・サンプルデータへの反映漏れ |
+| `check-app-config-on-save` | `apps/*/config.json` / `seed.json` を変えたとき、2つのアプリで features のキーが揃っていない、必須キーが無い、seed のカテゴリが config に無い（在庫が投入されない）こと。スクリプトで機械的に確かめる（Stop 時の検証にも含む） |
+| `app-config-consistency` | 上のスクリプトで確かめられない、判断が要る確認（型への反映、アプリ固有の処理の混入） |
+| `session-context` | セッションが変わって作業の現在地が失われること。git の状態・コンテナの起動状況・spec のタスク進捗を、開始時にエージェントへ渡す（SessionStart） |
+
+フックが実際に動いたかは、`.kiro/hooks.log`（git 管理外。時刻・フック名・結果だけを記録し、コマンドの中身は書かない）で確かめられます。保存イベントに頼る検査は、エージェントがシェル経由でファイルを書くと発火しないことがあるため、同じ検査を作業終了時の検証にも入れています。セキュリティ検査は `git commit` / `push` の時点で動くので、ファイルをどう書いたかに左右されません。
 
 フックの実体は `scripts/hooks/` にあり、単体テスト（`node --test scripts/hooks/*.test.mjs`）があります。セキュリティ検査の対象は、API キー・秘密鍵・認証情報つき URL・`.env` の追跡・SQL への文字列連結・`eval`・無制限の CORS・TLS 検証の無効化・`npm audit`（high 以上）です。誤検知の行は `security-gate:ignore` で除外できます。
 

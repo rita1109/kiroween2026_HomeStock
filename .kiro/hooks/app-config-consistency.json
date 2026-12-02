@@ -2,13 +2,13 @@
   "version": "v1",
   "hooks": [
     {
-      "name": "アプリ設定の整合チェック",
+      "name": "アプリ設定の型・設計方針の確認",
       "trigger": "PostFileSave",
-      "description": "apps/*/config.json を保存したときに、2つのアプリの構造が揃っているか、型やサンプルデータに反映が必要かを確認させる。",
+      "description": "apps/*/config.json を保存したときに、判断が要る確認（型への反映、アプリ固有の処理の混入）をさせる。キーの揃い方や seed との整合など機械的に確かめられることは check-app-config-on-save が担当する。",
       "matcher": "apps[\\\\/][^\\\\/]+[\\\\/]config\\.json$",
       "action": {
         "type": "agent",
-        "prompt": "apps/<アプリ>/config.json が変更されました。次を確認してください。\n1. JSONとして正しいか。もう一方のアプリの config.json と、キー構造（categories / alertRules / features / kiro）が揃っているか。\n2. features や alertRules にキーを足した場合は、backend/src/config/app-config.ts と frontend/src/config/app-config.ts の型に反映したか。\n3. categories の名前を変えた場合は、同じアプリの seed.json の category 名と一致しているか（一致しないと在庫が投入されない）。\n4. アプリ固有の処理をコードに書き込んでいないか。違いは config から読む方針（.kiro/steering を参照）。\nどれも問題なければ、確認した旨だけを短く伝えてください。"
+        "prompt": "apps/<アプリ>/config.json が変更されました。キーの揃い方と seed.json との整合は別のフックがスクリプトで確かめます。次の、判断が要ることだけ確認してください。\n1. features や alertRules にキーを足した場合は、backend/src/config/app-config.ts と frontend/src/config/app-config.ts の型に反映したか。\n2. アプリ固有の処理をコードに書き込んでいないか。違いは config から読む方針（.kiro/steering を参照）。\nどちらも問題なければ、確認した旨だけを短く伝えてください。"
       }
     }
   ]

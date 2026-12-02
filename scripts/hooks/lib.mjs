@@ -7,6 +7,24 @@
  * 判定のために exit 1 は使わない。
  */
 import { spawnSync } from "node:child_process";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/**
+ * フックが実際に動いた記録を .kiro/hooks.log（git 管理外）に 1 行ずつ残す。
+ * 「フックが発火したか」は、書いた本人の確認ではなく記録で確かめるため。
+ * コマンドの中身は書かない（秘密情報が混ざる可能性があるため）。記録に失敗しても本処理は止めない。
+ */
+export function logHookEvent(hook, data = {}) {
+  try {
+    const dir = join(process.env.HOOK_LOG_ROOT || fileURLToPath(new URL("../../", import.meta.url)), ".kiro");
+    mkdirSync(dir, { recursive: true });
+    appendFileSync(join(dir, "hooks.log"), `${JSON.stringify({ at: new Date().toISOString(), hook, ...data })}\n`);
+  } catch {
+    // 記録できなくても、フック本来の判定には影響させない
+  }
+}
 
 /** 標準入力を全部読む */
 export async function readStdin() {

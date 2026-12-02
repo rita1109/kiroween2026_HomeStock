@@ -116,7 +116,7 @@ function runGate(command) {
   return spawnSync(process.execPath, [script], {
     input: payload,
     encoding: "utf8",
-    env: { ...process.env, SECURITY_GATE_ROOT: repo, SECURITY_GATE_SKIP_AUDIT: "1" },
+    env: { ...process.env, SECURITY_GATE_ROOT: repo, SECURITY_GATE_SKIP_AUDIT: "1", HOOK_LOG_ROOT: repo },
   });
 }
 
@@ -158,7 +158,7 @@ test("検査が失敗したら通さない（git リポジトリではない）"
     const r = spawnSync(process.execPath, [script], {
       input: payload,
       encoding: "utf8",
-      env: { ...process.env, SECURITY_GATE_ROOT: notRepo, SECURITY_GATE_SKIP_AUDIT: "1" },
+      env: { ...process.env, SECURITY_GATE_ROOT: notRepo, SECURITY_GATE_SKIP_AUDIT: "1", HOOK_LOG_ROOT: notRepo },
     });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /エラーが起きたため止めました/);
