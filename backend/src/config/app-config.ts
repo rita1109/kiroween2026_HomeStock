@@ -5,6 +5,19 @@ export interface CategoryConfig {
   icon: string;
   /** OCRでアイテム名からカテゴリを推定するためのキーワード（アプリごとに設定） */
   keywords?: string[];
+  /**
+   * 1人が1日に必要な量（`unit` の個数）。備蓄充足率の計算に使う。
+   * 未設定のカテゴリは充足率の計算から除く。
+   */
+  perPersonPerDay?: number;
+  /** 数量の単位（例: "本(500ml)"、"食"）。数量はこの単位の個数として入力する */
+  unit?: string;
+}
+
+/** 避難袋チェックリストの設定 */
+export interface ChecklistConfig {
+  /** 世帯が初めて防災設定を作るときに、一度だけ追加する持ち物 */
+  defaults: string[];
 }
 
 export interface AlertRules {
@@ -34,6 +47,18 @@ export interface KiroConfig {
     daily?: { month: number; day: number; message: string }[];
     tips?: string[];
   };
+  /** 備蓄充足率・避難袋チェックリストの画面で出すセリフ（機能が有効なアプリだけ設定する） */
+  stockScreens?: StockScreenMessages;
+}
+
+/**
+ * 画面ごとのセリフのテンプレート。`{days}` `{weakest}` `{remaining}` を埋めて返す。
+ */
+export interface StockScreenMessages {
+  settings?: string[];
+  /** 充足率の高さ別。high: 80%以上、mid: 50〜79%、low: 50%未満 */
+  sufficiency?: { high: string[]; mid: string[]; low: string[]; empty?: string[] };
+  checklist?: { progress: string[]; complete: string[]; empty: string[] };
 }
 
 export interface AppConfig {
@@ -44,6 +69,8 @@ export interface AppConfig {
   categories: CategoryConfig[];
   alertRules: AlertRules;
   features: Features;
+  /** features.checklist が有効なアプリで設定する */
+  checklist?: ChecklistConfig;
   kiro: KiroConfig;
 }
 

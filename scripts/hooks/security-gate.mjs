@@ -44,7 +44,9 @@ const SECRET_RULES = [
   { id: "github-token", re: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b/, hint: "GitHub トークン。失効させて再発行する" },
   { id: "slack-token", re: /\bxox[abprs]-[A-Za-z0-9-]{10,}\b/, hint: "Slack トークン。失効させて再発行する" },
   { id: "url-credentials", re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@'"`]+:(?![\s$<{])[^\s/@'"`$]{3,}@[^\s'"`]+/i, hint: "URL にユーザー名とパスワードを埋め込まない。環境変数から組み立てる" },
-  { id: "jwt-secret-literal", re: /\bJWT_SECRET\s*[:=]\s*['"]?(?![\s$<{'"])[^\s'"]{8,}/, hint: "JWT_SECRET を値ごと書かない。${JWT_SECRET} のように環境変数を参照する" },
+  // 値が直接書かれているもの。引用符つきの文字列、または .env 形式（行末まで英数字などだけ）。
+  // `process.env.JWT_SECRET` のような、コードが環境変数を参照する行は含めない
+  { id: "jwt-secret-literal", re: /\bJWT_SECRET\s*[:=]\s*(?:(['"])(?![$<{])[^'"\s]{8,}\1|[A-Za-z0-9+/_=-]{12,}\s*$)/, hint: "JWT_SECRET を値ごと書かない。${JWT_SECRET} のように環境変数を参照する" },
 ];
 
 /** 内容に対する秘密情報の指摘 */

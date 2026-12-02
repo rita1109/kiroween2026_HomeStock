@@ -230,6 +230,36 @@ async function main() {
     shoppingCreated++;
   }
 
+  // 防災: 人数・目標日数と、避難袋の持ち物（機能が有効なアプリだけ）
+  const disaster = sample.disaster;
+  const disasterNotes = [];
+  if (disaster && config.features.personCalculation && (disaster.memberCount || disaster.targetDays)) {
+    await api("PUT", "/api/disaster/settings", {
+      token,
+      body: { member_count: disaster.memberCount, target_days: disaster.targetDays },
+    });
+    disasterNotes.push(`防災の設定: ${disaster.memberCount}人 × ${disaster.targetDays}日`);
+  }
+  if (disaster && config.features.checklist) {
+    // 初回に既定の持ち物が作られる。追加分は、同じ名前がなければ足す
+    let list = await api("GET", "/api/disaster/checklist", { token });
+    const names = new Set(list.items.map((i) => i.name));
+    let added = 0;
+    for (const name of disaster.extraChecklist ?? []) {
+      if (names.has(name)) continue;
+      list = await api("POST", "/api/disaster/checklist", { token, body: { name } });
+      added++;
+    }
+    let checked = 0;
+    for (const item of list.items) {
+      if ((disaster.checkedChecklist ?? []).includes(item.name) && !item.is_checked) {
+        await api("PUT", `/api/disaster/checklist/${item.id}`, { token, body: { is_checked: true } });
+        checked++;
+      }
+    }
+    disasterNotes.push(`避難袋: 持ち物を${added}件追加、${checked}件をチェック済みに`);
+  }
+
   // 期限・在庫の通知を作らせて、Kiro のメッセージを確認する
   const kiro = await api("GET", "/api/kiro/message", { token });
   const notifications = await api("GET", "/api/notifications", { token });
@@ -237,6 +267,7 @@ async function main() {
   console.log("");
   console.log(`在庫: ${itemsCreated}件を追加（既にあった ${itemsSkipped}件は飛ばしました）`);
   console.log(`買い物メモ: ${shoppingCreated}件を追加（既にあった ${shoppingSkipped}件は飛ばしました）`);
+  for (const note of disasterNotes) console.log(note);
   console.log(`通知: ${notifications.length}件`);
   console.log(`Kiro: 「${kiro.message}」`);
   if (missingCategories.size > 0) {

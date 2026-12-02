@@ -9,6 +9,9 @@
     { "name": "家具", "icon": "🪑", "keywords": ["家具", "椅子", "テーブル", "棚", "ソファ", "ベッド", "マット", "収納", "ライト", "クッション"] },
     { "name": "事務用品", "icon": "📎", "keywords": ["事務", "ペン", "ノート", "コピー", "用紙", "文房具", "封筒", "ファイル", "付箋", "テープ", "ホッチキス"] }
   ],
+  "checklist": {
+    "defaults": []
+  },
   "alertRules": {
     "lowStock": { "enabled": true, "threshold": 2 },
     "expiry": { "enabled": true, "daysBeforeWarning": 3 },

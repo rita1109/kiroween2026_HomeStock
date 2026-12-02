@@ -24,6 +24,7 @@ import kiroRouter from "./routes/kiro.js";
 import ocrRouter from "./routes/ocr.js";
 import shoppingRouter from "./routes/shopping.js";
 import configRouter from "./routes/config.js";
+import disasterRouter from "./routes/disaster.js";
 
 // ── Startup validation ──
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -92,6 +93,8 @@ app.use("/api/notifications", notificationsRouter);
 app.use("/api/kiro", kiroRouter);
 app.use("/api/ocr", ocrRouter);
 app.use("/api/shopping", shoppingRouter);
+// 機能フラグ（personCalculation / checklist）が無効なアプリでは、中で 404 になる
+app.use("/api/disaster", disasterRouter);
 
 // Health check
 app.get("/api/health", (_req, res) => {

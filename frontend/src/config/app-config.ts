@@ -11,7 +11,15 @@ export interface AppConfig {
   appName: string;
   appIcon: string;
   description: string;
-  categories: { name: string; icon: string }[];
+  categories: {
+    name: string;
+    icon: string;
+    /** 1人1日あたりの必要量（`unit` の個数）。未設定は充足率の計算から除く */
+    perPersonPerDay?: number;
+    unit?: string;
+  }[];
+  /** features.checklist が有効なアプリの避難袋の既定の持ち物（サーバー側で使う） */
+  checklist?: { defaults: string[] };
   features: {
     costTracking: boolean;
     dealLinks: boolean;

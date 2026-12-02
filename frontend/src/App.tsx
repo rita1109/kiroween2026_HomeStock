@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./hooks/useAuth";
 import { KiroCostumeProvider } from "./hooks/useKiroCostume";
 import { ThemeProvider } from "./hooks/useTheme";
-import { AppConfigProvider } from "./hooks/useAppConfig";
+import { AppConfigProvider, useAppConfig } from "./hooks/useAppConfig";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
@@ -18,7 +18,44 @@ import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
 import Family from "./pages/Family";
 import ShoppingList from "./pages/ShoppingList";
+import DisasterSettings from "./pages/DisasterSettings";
+import Sufficiency from "./pages/Sufficiency";
+import Checklist from "./pages/Checklist";
 import { ToastProvider } from "./components/Toast";
+
+/** 画面のルート。アプリ固有の画面は、config の機能フラグが有効なときだけ登録する */
+function AppRoutes() {
+  const { features } = useAppConfig();
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/join" element={<JoinHousehold />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<Layout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="/items" element={<Items />} />
+          <Route path="/items/new" element={<AddItemChoice />} />
+          <Route path="/items/scan" element={<ScanReceipt />} />
+          <Route path="/items/new/manual" element={<ItemForm />} />
+          <Route path="/items/:id/edit" element={<ItemForm />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/shopping" element={<ShoppingList />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/family" element={<Family />} />
+          {features.personCalculation && (
+            <>
+              <Route path="/disaster/settings" element={<DisasterSettings />} />
+              <Route path="/disaster/sufficiency" element={<Sufficiency />} />
+            </>
+          )}
+          {features.checklist && <Route path="/disaster/checklist" element={<Checklist />} />}
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
 
 export default function App() {
   return (
@@ -28,26 +65,7 @@ export default function App() {
         <KiroCostumeProvider>
           <ToastProvider>
             <BrowserRouter>
-              <Routes>
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/join" element={<JoinHousehold />} />
-                <Route element={<ProtectedRoute />}>
-                  <Route element={<Layout />}>
-                    <Route index element={<Dashboard />} />
-                    <Route path="/items" element={<Items />} />
-                    <Route path="/items/new" element={<AddItemChoice />} />
-                    <Route path="/items/scan" element={<ScanReceipt />} />
-                    <Route path="/items/new/manual" element={<ItemForm />} />
-                    <Route path="/items/:id/edit" element={<ItemForm />} />
-                    <Route path="/categories" element={<Categories />} />
-                    <Route path="/notifications" element={<Notifications />} />
-                    <Route path="/shopping" element={<ShoppingList />} />
-                    <Route path="/settings" element={<Settings />} />
-                    <Route path="/family" element={<Family />} />
-                  </Route>
-                </Route>
-              </Routes>
+              <AppRoutes />
             </BrowserRouter>
           </ToastProvider>
         </KiroCostumeProvider>

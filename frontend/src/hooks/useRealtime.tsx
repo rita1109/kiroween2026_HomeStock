@@ -12,6 +12,8 @@ const WATCHED_EVENTS = [
   "shopping:created",
   "shopping:updated",
   "shopping:deleted",
+  "disaster:settings",
+  "disaster:checklist",
 ] as const;
 
 /**

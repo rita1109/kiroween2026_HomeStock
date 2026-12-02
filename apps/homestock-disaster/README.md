@@ -42,10 +42,19 @@ node scripts/seed-dev.mjs
 
 ## 実装の状況
 
-`config.json` の `features` で有効にしている機能のうち、次は画面・APIをまだ作っていません。
+**できていること**（[spec](../../.kiro/specs/disaster-stock/) に沿って実装）
 
-- 世帯人数×日数の備蓄充足率（`personCalculation`）
-- 避難袋チェックリスト（`checklist`）
+- 世帯人数×日数の備蓄充足率（`personCalculation`）: 設定画面、カテゴリ別の充足率と「あと何日分」、全体の日数（いちばん少ないカテゴリに合わせる）、ダッシュボードのカード
+- 避難袋チェックリスト（`checklist`）: 持ち物の追加・チェック・削除、達成率「3/5（60%）」、初回に config の既定の持ち物を一度だけ追加
+- 必要量・単位・既定の持ち物・Kiro のセリフは、すべて `config.json` から読みます（`categories[].perPersonPerDay` / `unit`、`checklist.defaults`、`kiro.stockScreens`）
+
+**数量の入れ方**: 数量は、カテゴリの単位の個数で入れます（水は「500mlのボトル何本」、食料は「何食分」、衛生用品は「簡易トイレ何回分」）。1人1日あたりの量は 水6本・食料3食・衛生用品5回です。医薬品は1人1日あたりの量が決まらないため、充足率の計算に含めず、画面に除外と表示します。
+
+**まだ作っていないもの**
+
 - PWAのオフライン対応（`offline`）
+- 月1回の備蓄チェックのリマインド通知、Kiro の吹き出しへの充足率の反映（spec の範囲外）
+
+確認: `node scripts/verify-disaster-api.mjs`（動いているバックエンドに対して実行。防災では 34 項目、おうちストックでは「API が 404 になること」を確認します）。
 
 設計は [docs/03_Phase3設計書.md](../../docs/03_Phase3設計書.md) と [docs/04_Phase4設計書.md](../../docs/04_Phase4設計書.md) にあります。

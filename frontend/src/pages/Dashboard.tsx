@@ -7,6 +7,14 @@ import { getCategories, type Category } from "../api/categories";
 import { getNotifications, type Notification } from "../api/notifications";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { getShoppingItems } from "../api/shopping";
+import {
+  getChecklist,
+  getSufficiency,
+  levelColor,
+  percent,
+  type Checklist,
+  type Sufficiency,
+} from "../api/disaster";
 import { useAppConfig } from "../hooks/useAppConfig";
 import { useAuth } from "../hooks/useAuth";
 
@@ -21,22 +29,29 @@ export default function Dashboard() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [shoppingCount, setShoppingCount] = useState(0);
+  // 機能フラグが有効なアプリだけ取得する（世帯がないうちは取得しない）
+  const [sufficiency, setSufficiency] = useState<Sufficiency | null>(null);
+  const [checklist, setChecklist] = useState<Checklist | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
-        const [msg, cats, notifs, shopItems] = await Promise.all([
+        const [msg, cats, notifs, shopItems, suff, check] = await Promise.all([
           getKiroMessage().catch(() => null),
           getCategories().catch(() => []),
           getNotifications().catch(() => []),
           getShoppingItems().catch(() => []),
+          features.personCalculation && !noHousehold ? getSufficiency().catch(() => null) : null,
+          features.checklist && !noHousehold ? getChecklist().catch(() => null) : null,
         ]);
         setKiroMessage(msg);
         setCategories(cats);
         setNotifications(notifs);
         setShoppingCount(shopItems.filter((s: { status: string }) => s.status === "open").length);
+        setSufficiency(suff);
+        setChecklist(check);
       } catch {
         setError("データの読み込みに失敗しました");
       } finally {
@@ -44,7 +59,8 @@ export default function Dashboard() {
       }
     }
     load();
-  }, []);
+    // 機能フラグ・世帯の有無が分かってから取り直す
+  }, [features.personCalculation, features.checklist, noHousehold]);
 
   const unreadNotifications = notifications.filter((n) => !n.is_read);
   const expiryCount = unreadNotifications.filter(
@@ -130,6 +146,50 @@ export default function Dashboard() {
                 <p className="text-2xl font-bold text-[var(--color-text-primary)]">
                   {lowStockCount}件
                 </p>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 備蓄充足率・避難袋のカード（config-driven: features.personCalculation / features.checklist） */}
+      {(sufficiency || checklist) && (
+        <section>
+          <div className="grid grid-cols-2 gap-3">
+            {sufficiency && (
+              <button
+                onClick={() => navigate("/disaster/sufficiency")}
+                className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
+                style={{ backgroundColor: "var(--color-bg-card)" }}
+              >
+                <span className="text-2xl block mb-1">📊</span>
+                <p className="text-sm text-[var(--color-text-secondary)]">備蓄の充足率</p>
+                {sufficiency.overall ? (
+                  <>
+                    <p className="text-xl font-bold" style={{ color: levelColor(sufficiency.overall.ratio) }}>
+                      {percent(sufficiency.overall.ratio)}%
+                    </p>
+                    <p className="text-xs text-[var(--color-text-secondary)]">
+                      {Math.round(sufficiency.overall.days_covered * 10) / 10}日分
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-[var(--color-text-secondary)]">未計算</p>
+                )}
+              </button>
+            )}
+            {checklist && (
+              <button
+                onClick={() => navigate("/disaster/checklist")}
+                className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
+                style={{ backgroundColor: "var(--color-bg-card)" }}
+              >
+                <span className="text-2xl block mb-1">🎒</span>
+                <p className="text-sm text-[var(--color-text-secondary)]">避難袋</p>
+                <p className="text-xl font-bold text-[var(--color-text-primary)]">
+                  {checklist.checked}/{checklist.total}
+                </p>
+                <p className="text-xs text-[var(--color-text-secondary)]">{percent(checklist.rate)}%</p>
               </button>
             )}
           </div>

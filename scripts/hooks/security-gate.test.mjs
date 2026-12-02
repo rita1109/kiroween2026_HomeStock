@@ -41,6 +41,9 @@ test("秘密情報を見つける", () => {
 test("環境変数の参照やプレースホルダーは秘密扱いしない", () => {
   const rules = (text) => scanSecrets("a.txt", text).map((f) => f.rule);
   assert.deepEqual(rules("JWT_SECRET: ${JWT_SECRET}"), []);
+  assert.deepEqual(rules("const JWT_SECRET = process.env.JWT_SECRET;"), []);
+  assert.deepEqual(rules("JWT_SECRET: ${JWT_SECRET:?JWT_SECRET を設定してください}"), []);
+  assert.deepEqual(rules('const JWT_SECRET = "abcdefgh12345678";'), ["jwt-secret-literal"]); // security-gate:ignore テスト用の偽データ
   assert.deepEqual(rules("JWT_SECRET=<ここに32文字以上>"), []);
   assert.deepEqual(rules("postgres://user:${DB_PASSWORD}@db/app"), []);
   assert.deepEqual(rules("https://example.com/path"), []);

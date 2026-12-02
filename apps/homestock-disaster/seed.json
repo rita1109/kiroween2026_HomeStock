@@ -1,22 +1,26 @@
 {
+  "disaster": {
+    "memberCount": 4,
+    "targetDays": 7,
+    "checkedChecklist": ["懐中電灯", "携帯充電器", "現金", "ホイッスル"],
+    "extraChecklist": ["常備薬（お薬手帳のコピー）", "ヘルメット"]
+  },
   "items": [
-    { "category": "水", "name": "ミネラルウォーター 2L（6本入）", "quantity": 12, "price": 698, "expiresInDays": 300 },
+    { "category": "水", "name": "ミネラルウォーター 500ml", "quantity": 66, "price": 100, "expiresInDays": 300 },
     { "category": "水", "name": "保存水 500ml", "quantity": 24, "price": 120, "expiresInDays": 900 },
-    { "category": "食料", "name": "アルファ米（白米）", "quantity": 10, "price": 350, "expiresInDays": 1000 },
-    { "category": "食料", "name": "さば味噌煮缶", "quantity": 6, "price": 198, "expiresInDays": 700 },
-    { "category": "食料", "name": "カップ麺", "quantity": 8, "price": 128, "expiresInDays": 60 },
-    { "category": "食料", "name": "乾パン", "quantity": 2, "price": 298, "expiresInDays": 5 },
+    { "category": "食料", "name": "アルファ米（白米）", "quantity": 20, "price": 350, "expiresInDays": 1000 },
+    { "category": "食料", "name": "さば味噌煮缶", "quantity": 12, "price": 198, "expiresInDays": 700 },
+    { "category": "食料", "name": "カップ麺", "quantity": 16, "price": 128, "expiresInDays": 60 },
+    { "category": "食料", "name": "乾パン", "quantity": 6, "price": 298, "expiresInDays": 5 },
     { "category": "医薬品", "name": "絆創膏", "quantity": 1, "price": 298 },
     { "category": "医薬品", "name": "常備薬（胃腸薬）", "quantity": 1, "price": 880, "expiresInDays": 120 },
     { "category": "医薬品", "name": "消毒液", "quantity": 2, "price": 450, "expiresInDays": 400 },
-    { "category": "衛生用品", "name": "トイレットペーパー", "quantity": 2, "price": 398 },
-    { "category": "衛生用品", "name": "ウェットティッシュ", "quantity": 3, "price": 198 },
-    { "category": "衛生用品", "name": "簡易トイレ（10回分）", "quantity": 10, "price": 1980, "expiresInDays": 1500 }
+    { "category": "衛生用品", "name": "簡易トイレ（1回分）", "quantity": 30, "price": 150, "expiresInDays": 1500 }
   ],
   "shopping": [
     { "name": "乾電池 単3", "note": "8本" },
-    { "name": "水 2L", "note": "6本" },
-    { "name": "携帯トイレ" },
+    { "name": "水 500ml", "note": "24本" },
+    { "name": "簡易トイレ", "note": "100回分" },
     { "name": "モバイルバッテリーの充電確認", "done": true }
   ]
 }
