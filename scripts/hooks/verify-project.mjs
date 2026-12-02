@@ -14,7 +14,8 @@
  *
  * 失敗したら終了コード 2 で、標準エラー出力と標準出力に結果を出す。
  * ソースが前回の成功時から変わっていなければ何もしない（指紋で判定。状態は .git 内に保存）。
- * 同じ失敗が続いても止め続けないよう、同じ状態で 3 回失敗したら警告だけにして通す。
+ * 失敗が続いてもエージェントを往復させ続けないよう、30 分以内に 3 回失敗したら、警告だけにして通す
+ * （コードを直して状態が変わっても数え続ける。往復はクレジットを使うため）。
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,7 +26,17 @@ import { logHookEvent, parsePayload, readStdin, run } from "./lib.mjs";
 
 const BACKEND = "homestock-backend-1";
 const FRONTEND = "homestock-frontend-1";
-const MAX_REPEATED_FAILURES = 3;
+// 失敗が続いても、エージェントを際限なく往復させない（往復はクレジットを使う）。
+// コードを直して状態が変わっても数え続けるため、時間枠の中の失敗の合計で打ち切る。
+export const FAILURE_WINDOW_MS = 30 * 60 * 1000;
+export const MAX_FAILURES_IN_WINDOW = 3;
+
+/** 失敗を 1 回記録し、打ち切るべきか返す。純粋関数（テスト用に時刻を受け取る） */
+export function recordFailure(state, now) {
+  const recent = (state.failures ?? []).filter((t) => now - Date.parse(t) < FAILURE_WINDOW_MS);
+  recent.push(new Date(now).toISOString());
+  return { state: { ...state, failures: recent }, giveUp: recent.length >= MAX_FAILURES_IN_WINDOW, count: recent.length };
+}
 const MAX_REPORT_CHARS = 2500; // フックの出力が 3000 文字を超えるとファイルに退避されるため
 
 const root = process.env.VERIFY_ROOT || fileURLToPath(new URL("../../", import.meta.url));
@@ -141,21 +152,21 @@ function verify(mode) {
       console.log(`${mode}: 開発用コンテナが動いていないため、型チェックとバックエンドのテストは飛ばしました（設定の整合とフックのテストは成功）。コンテナを起動して検証してください。`);
       return 0;
     }
-    writeFileSync(path, JSON.stringify({ passedFingerprint: fp }));
+    writeFileSync(path, JSON.stringify({ passedFingerprint: fp, failures: [] }));
     logHookEvent("verify-project", { mode, result: "passed" });
     console.log(`${mode}: 型チェックとテストに成功しました。`);
     return 0;
   }
 
-  const repeated = state.failedFingerprint === fp ? (state.failedCount ?? 0) + 1 : 1;
-  writeFileSync(path, JSON.stringify({ failedFingerprint: fp, failedCount: repeated }));
-  logHookEvent("verify-project", { mode, result: "failed", repeated, failedChecks: failures.length });
+  const recorded = recordFailure(state, Date.now());
+  writeFileSync(path, JSON.stringify(recorded.state));
+  logHookEvent("verify-project", { mode, result: "failed", failuresInWindow: recorded.count, failedChecks: failures.length, gaveUp: recorded.giveUp });
 
   let report = failures.join("\n\n");
   if (report.length > MAX_REPORT_CHARS) report = `${report.slice(0, MAX_REPORT_CHARS)}\n…（以下省略）`;
 
-  if (repeated >= MAX_REPEATED_FAILURES) {
-    console.log(`${mode}: 同じ状態で ${repeated} 回失敗しています。止め続けないよう今回は通します。ユーザーに未解決の失敗として報告してください。\n${report}`);
+  if (recorded.giveUp) {
+    console.log(`${mode}: ${FAILURE_WINDOW_MS / 60000} 分以内に ${recorded.count} 回失敗しています。往復が増え続けないよう今回は通します。直さずに、ユーザーに未解決の失敗として報告してください。\n${report}`);
     return 0;
   }
   const message = `${mode}: 検証に失敗しました。直してから完了を報告してください。\n${report}`;
