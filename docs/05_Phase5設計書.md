@@ -10,33 +10,33 @@
 
 ハッカソンルール「Skeleton Crewプロジェクトは2つの別フォルダを含むこと」への対応。
 
-### 構造
+### 構造（実装済み）
 
 ```
 kiroween2026_HomeStock/
-├── .kiro/                        # Kiro steering（共通）
-├── template/                     # テンプレート本体
-│   ├── backend/
-│   ├── frontend/
-│   ├── docker-compose.yml
-│   └── ...
+├── .kiro/                        # Kiro（steering・specs・hooks）
+├── backend/ frontend/            # 共通のテンプレート本体（アプリ固有の分岐を持たない）
 ├── apps/
 │   ├── homestock/                # アプリ1: おうちストック
-│   │   ├── config/homestock.json
-│   │   ├── docker-compose.override.yml
+│   │   ├── config.json           # アプリそのもの（カテゴリ・閾値・機能・Kiroのセリフ）
+│   │   ├── seed.json             # サンプルデータ
+│   │   ├── compose.yml           # 開発環境での起動設定（APP_CONFIG を指定）
 │   │   └── README.md
 │   └── homestock-disaster/       # アプリ2: おうちストック 防災
-│       ├── config/homestock-disaster.json
-│       ├── docker-compose.override.yml
+│       ├── config.json
+│       ├── seed.json
+│       ├── compose.yml
 │       └── README.md
-├── config/                       # 設定ファイル（参照用）
+├── deploy/                       # 本番用（Caddy・DB初期化）
+├── scripts/                      # 開発用スクリプト
 ├── docs/
-├── design-doc.md
+├── docker-compose.yml            # 開発用（共通）
+├── docker-compose.prod.yml       # 本番用（2アプリを1台で公開）
 ├── LICENSE
 └── README.md
 ```
 
-各 `apps/` フォルダの `docker-compose.override.yml` は、テンプレートのdocker-compose.ymlを参照しつつ `APP_CONFIG` パスだけを切り替える。
+開発環境では、共通の `docker-compose.yml` に各アプリの `compose.yml` を重ねて起動する（`APP_CONFIG` のパスだけが切り替わる）。本番では、同じイメージを `APP_CONFIG` を変えて2つ起動する。
 
 ---
 
@@ -125,8 +125,8 @@ podman compose up -d --build
 #    → 通知確認 → 設定(テーマ/着せ替え) → 家族招待(QR表示)
 
 # 3. config切り替えて防災アプリも確認
-#    docker-compose.yml の APP_CONFIG を homestock-disaster.json に変更
-#    podman compose up -d backend
+#    apps/homestock-disaster/compose.yml を重ねて起動
+#    podman compose -f docker-compose.yml -f apps/homestock-disaster/compose.yml up -d
 #    → ダッシュボード → 充足率 → チェックリスト → オフラインテスト
 
 # 4. git push

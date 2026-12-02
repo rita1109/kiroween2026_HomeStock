@@ -105,7 +105,7 @@
 - `frontend/src/api/shopping.ts`（新規）
 - `frontend/src/pages/ShoppingList.tsx`（新規）
 - `frontend/src/components/BottomNav.tsx`（5タブ化）
-- `config/homestock.json`・`config/homestock-disaster.json`（features.shoppingMemo 追加）
+- `apps/homestock/config.json`・`apps/homestock-disaster/config.json`（features.shoppingMemo 追加）
 
 **対応ファイル（既存のトースト通知関連）:**
 - `frontend/src/components/Toast.tsx`（新規）

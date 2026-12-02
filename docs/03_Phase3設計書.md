@@ -225,7 +225,7 @@
 **config連携:**
 
 ```jsonc
-// config/homestock.json
+// apps/homestock/config.json
 {
   "features": {
     "purchaseApproval": true,
@@ -236,7 +236,7 @@
   }
 }
 
-// config/homestock-disaster.json
+// apps/homestock-disaster/config.json
 {
   "features": {
     "purchaseApproval": true,
@@ -268,7 +268,7 @@
 - `frontend/src/pages/Approvals.tsx`（新規）
 - `frontend/src/pages/ItemForm.tsx`（稟議提案の吹き出し追加）
 - `backend/src/routes/kiro.ts`（承認待ち件数の判定追加）
-- `config/homestock.json`・`config/homestock-disaster.json`（features + alertRules 追加）
+- `apps/homestock/config.json`・`apps/homestock-disaster/config.json`（features + alertRules 追加）
 
 ---
 

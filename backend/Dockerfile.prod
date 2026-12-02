@@ -30,7 +30,8 @@ WORKDIR /app
 COPY backend/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY config ./config
+# 2つのアプリの設定（どちらを使うかは APP_CONFIG で決まる）
+COPY apps ./apps
 COPY --from=tessdata /tessdata ./tessdata
 USER node
 EXPOSE 3001

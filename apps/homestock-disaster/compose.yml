@@ -1,0 +1,11 @@
+# おうちストック 防災 を開発環境で動かす。リポジトリのルートで実行する。
+#
+#   podman compose -f docker-compose.yml -f apps/homestock-disaster/compose.yml up -d
+#
+# 共通の docker-compose.yml に、このアプリの設定ファイルだけを指定する。
+# 開発用のDBは1つなので、アプリを切り替えるときは、DBを分けるか、データを消してから使う
+# （家庭向けで作った世帯のカテゴリは、防災のカテゴリには変わらない）。
+services:
+  backend:
+    environment:
+      APP_CONFIG: /app/apps/homestock-disaster/config.json

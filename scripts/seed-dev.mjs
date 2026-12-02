@@ -5,7 +5,8 @@
  *   node scripts/seed-dev.mjs
  *
  * 動くアプリ（おうちストック / 防災）をバックエンドの GET /api/config から判定し、
- * そのアプリに合ったデータを入れる。何度実行しても、同じ名前のデータは重複しない。
+ * apps/<アプリID>/seed.json のデータを入れる。何度実行しても、同じ名前のデータは重複しない。
+ * 新しいアプリを足すときは apps/<アプリID>/seed.json を置けばよい（このスクリプトは変更不要）。
  *
  * 環境変数（すべて省略可）:
  *   API_URL        接続先。既定 http://localhost:3001
@@ -18,8 +19,10 @@
  *   SEED_ALLOW_REMOTE=1  手元・社内ネットワーク以外への接続を許可する（通常は不要）
  *
  * 既存のアカウントに入れたいときは、SEED_EMAIL と SEED_PASSWORD にそのアカウントを指定する。
- * 日付は「今日から N 日後」で作るので、いつ実行しても期限の警告が出る。
+ * seed.json の期限は「今日から N 日後」（expiresInDays）なので、いつ実行しても期限の警告が出る。
  */
+
+import { readFile } from "node:fs/promises";
 
 const API_URL = (process.env.API_URL ?? "http://localhost:3001").replace(/\/$/, "");
 const EMAIL = process.env.SEED_EMAIL ?? "demo@example.com";
@@ -98,63 +101,6 @@ async function api(method, path, { body, token } = {}) {
 }
 
 // ── データ ──
-// 期限は「今日から何日後か」で指定する（固定の日付だと、いつか古くなるため）
-const SAMPLE = {
-  homestock: {
-    items: [
-      // 食べ物（期限の近いもの・在庫が少ないものを混ぜて、Kiro の警告が出るようにする）
-      { category: "食べ物", name: "牛乳 1L", quantity: 2, price: 198, expiresInDays: 2 },
-      { category: "食べ物", name: "食パン 6枚切", quantity: 1, price: 148, expiresInDays: 1 },
-      { category: "食べ物", name: "ヨーグルト", quantity: 3, price: 168, expiresInDays: 5 },
-      { category: "食べ物", name: "たまご 10個パック", quantity: 1, price: 248, expiresInDays: 9 },
-      { category: "食べ物", name: "お米 5kg", quantity: 1, price: 2280 },
-      { category: "食べ物", name: "カップラーメン", quantity: 6, price: 128, expiresInDays: 180 },
-      { category: "食べ物", name: "冷凍うどん", quantity: 3, price: 298, expiresInDays: 90 },
-      { category: "服", name: "Tシャツ（白）", quantity: 3, price: 1490 },
-      { category: "服", name: "靴下 5足セット", quantity: 2, price: 790 },
-      { category: "服", name: "パーカー（グレー）", quantity: 1, price: 3990 },
-      { category: "服", name: "タオル", quantity: 5, price: 498 },
-      { category: "家具", name: "デスクライト", quantity: 1, price: 3480 },
-      { category: "家具", name: "クッション", quantity: 2, price: 1280 },
-      { category: "家具", name: "収納ボックス", quantity: 4, price: 980 },
-      { category: "事務用品", name: "ボールペン（黒）", quantity: 5, price: 110 },
-      { category: "事務用品", name: "A4コピー用紙 500枚", quantity: 2, price: 498 },
-      { category: "事務用品", name: "付箋（3色セット）", quantity: 1, price: 198 },
-      { category: "事務用品", name: "セロテープ", quantity: 3, price: 128 },
-      { category: "事務用品", name: "ホッチキス", quantity: 1, price: 348 },
-    ],
-    shopping: [
-      { name: "牛乳", note: "安かったら2本" },
-      { name: "食パン" },
-      { name: "電池 単3", note: "4本入り" },
-      { name: "洗剤 詰め替え", done: true },
-    ],
-  },
-
-  "homestock-disaster": {
-    items: [
-      { category: "水", name: "ミネラルウォーター 2L（6本入）", quantity: 12, price: 698, expiresInDays: 300 },
-      { category: "水", name: "保存水 500ml", quantity: 24, price: 120, expiresInDays: 900 },
-      { category: "食料", name: "アルファ米（白米）", quantity: 10, price: 350, expiresInDays: 1000 },
-      { category: "食料", name: "さば味噌煮缶", quantity: 6, price: 198, expiresInDays: 700 },
-      { category: "食料", name: "カップ麺", quantity: 8, price: 128, expiresInDays: 60 },
-      { category: "食料", name: "乾パン", quantity: 2, price: 298, expiresInDays: 5 },
-      { category: "医薬品", name: "絆創膏", quantity: 1, price: 298 },
-      { category: "医薬品", name: "常備薬（胃腸薬）", quantity: 1, price: 880, expiresInDays: 120 },
-      { category: "医薬品", name: "消毒液", quantity: 2, price: 450, expiresInDays: 400 },
-      { category: "衛生用品", name: "トイレットペーパー", quantity: 2, price: 398 },
-      { category: "衛生用品", name: "ウェットティッシュ", quantity: 3, price: 198 },
-      { category: "衛生用品", name: "簡易トイレ（10回分）", quantity: 10, price: 1980, expiresInDays: 1500 },
-    ],
-    shopping: [
-      { name: "乾電池 単3", note: "8本" },
-      { name: "水 2L", note: "6本" },
-      { name: "携帯トイレ" },
-      { name: "モバイルバッテリーの充電確認", done: true },
-    ],
-  },
-};
-
 function dateInDays(days) {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -162,7 +108,19 @@ function dateInDays(days) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** 新しいアプリ（config）を足しても動くよう、未知のアプリにはカテゴリごとの簡単なデータを作る */
+/** apps/<アプリID>/seed.json を読む。なければ null */
+async function loadSeed(appId) {
+  if (!/^[a-z0-9-]+$/.test(appId)) return null;
+  try {
+    const file = new URL(`../apps/${appId}/seed.json`, import.meta.url);
+    return JSON.parse(await readFile(file, "utf8"));
+  } catch (err) {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+/** seed.json のないアプリには、カテゴリごとの簡単なサンプルを作る */
 function genericSample(categoryNames) {
   return {
     items: categoryNames.map((category, i) => ({
@@ -217,9 +175,12 @@ async function main() {
   const categories = await api("GET", "/api/categories", { token });
   const categoryIds = new Map(categories.map((c) => [c.name, c.id]));
 
-  const sample = SAMPLE[config.appId] ?? genericSample(categories.map((c) => c.name));
-  if (!SAMPLE[config.appId]) {
-    console.log("このアプリ用のデータ定義がないため、カテゴリごとの簡単なサンプルを作ります。");
+  let sample = await loadSeed(config.appId);
+  if (sample) {
+    console.log(`データ: apps/${config.appId}/seed.json`);
+  } else {
+    console.log(`apps/${config.appId}/seed.json がないため、カテゴリごとの簡単なサンプルを作ります。`);
+    sample = genericSample(categories.map((c) => c.name));
   }
 
   // 在庫
@@ -254,7 +215,7 @@ async function main() {
   const existingShopping = new Set((await api("GET", "/api/shopping", { token })).map((s) => s.name));
   let shoppingCreated = 0;
   let shoppingSkipped = 0;
-  for (const entry of sample.shopping) {
+  for (const entry of sample.shopping ?? []) {
     if (existingShopping.has(entry.name)) {
       shoppingSkipped++;
       continue;

@@ -1,0 +1,9 @@
+# おうちストック（家庭向け）を開発環境で動かす。リポジトリのルートで実行する。
+#
+#   podman compose -f docker-compose.yml -f apps/homestock/compose.yml up -d
+#
+# 共通の docker-compose.yml に、このアプリの設定ファイルだけを指定する。
+services:
+  backend:
+    environment:
+      APP_CONFIG: /app/apps/homestock/config.json

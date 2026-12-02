@@ -33,7 +33,7 @@ services:
       dockerfile: backend/Dockerfile.prod
     restart: unless-stopped
     environment:
-      APP_CONFIG: /app/config/homestock.json
+      APP_CONFIG: /app/apps/homestock/config.json
       DATABASE_URL: postgresql://${POSTGRES_USER:-homestock}:${POSTGRES_PASSWORD}@db:5432/homestock
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET を .env.prod に設定してください（32文字以上）}
       FRONTEND_URL: ${HOME_URL:?HOME_URL を .env.prod に設定してください}
@@ -54,7 +54,7 @@ services:
       dockerfile: backend/Dockerfile.prod
     restart: unless-stopped
     environment:
-      APP_CONFIG: /app/config/homestock-disaster.json
+      APP_CONFIG: /app/apps/homestock-disaster/config.json
       DATABASE_URL: postgresql://${POSTGRES_USER:-homestock}:${POSTGRES_PASSWORD}@db:5432/homestock_disaster
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET を .env.prod に設定してください（32文字以上）}
       FRONTEND_URL: ${DISASTER_URL:?DISASTER_URL を .env.prod に設定してください}

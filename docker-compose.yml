@@ -27,11 +27,12 @@ services:
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
-      APP_CONFIG: /app/config/homestock.json
+      # 既定はおうちストック。防災で動かすときは apps/homestock-disaster/compose.yml を重ねる
+      APP_CONFIG: /app/apps/homestock/config.json
       FRONTEND_URL: http://localhost:5173
     volumes:
       - ./backend/src:/app/src
-      - ./config:/app/config
+      - ./apps:/app/apps
     depends_on:
       db:
         condition: service_healthy

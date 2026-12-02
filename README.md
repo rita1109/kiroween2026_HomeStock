@@ -6,13 +6,15 @@
 
 ## 2つのアプリ
 
-| | おうちストック | おうちストック 防災 |
+アプリ1つ分の中身は、それぞれ `apps/` の下の独立したフォルダにあります。
+
+| | [おうちストック](apps/homestock/) | [おうちストック 防災](apps/homestock-disaster/) |
 |---|---|---|
 | アイコン | 🏠 | 🛡️ |
 | 目的 | 日常の節約・便利 | 緊急時の安全 |
 | カテゴリ | 食べ物・服・家具・事務用品 | 水・食料・医薬品・衛生用品 |
 | Kiroの性格 | フレンドリーな生活アドバイザー | 頼れる防災パートナー |
-| 設定ファイル | `config/homestock.json` | `config/homestock-disaster.json` |
+| フォルダ | `apps/homestock/` | `apps/homestock-disaster/` |
 
 ## 主な機能
 
@@ -78,16 +80,17 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
 
 ### アプリの切り替え（開発環境）
 
-使うアプリは `docker-compose.yml` の `APP_CONFIG` で決まります。
+使うアプリは、`apps/` の下のフォルダで決まります。共通の `docker-compose.yml` に、アプリごとの `compose.yml` を重ねて起動します。
 
-```yaml
-# おうちストック（家庭向け）
-APP_CONFIG: /app/config/homestock.json
+```bash
+# おうちストック（家庭向け）。何も重ねなくても、これが既定です
+podman compose -f docker-compose.yml -f apps/homestock/compose.yml up -d --build
+
 # おうちストック 防災
-# APP_CONFIG: /app/config/homestock-disaster.json
+podman compose -f docker-compose.yml -f apps/homestock-disaster/compose.yml up -d --build
 ```
 
-変更後は `podman compose up -d backend` で反映されます。アプリ名・アイコン・機能の表示は、バックエンドの `GET /api/config` を通じて画面に反映されます。
+アプリ名・アイコン・機能の表示は、バックエンドの `GET /api/config` を通じて画面に反映されます。各アプリの詳細は [apps/homestock](apps/homestock/README.md)、[apps/homestock-disaster](apps/homestock-disaster/README.md) を参照してください。
 
 ### 開発用のテストデータ
 
@@ -100,7 +103,7 @@ node scripts/seed-dev.mjs
 API_URL=http://172.28.37.127:3001 node scripts/seed-dev.mjs    # Windows: set API_URL=... を先に実行
 ```
 
-- 動いているアプリ（おうちストック / 防災）を自動で判定し、そのアプリ向けのデータを入れます。
+- 動いているアプリ（おうちストック / 防災）を自動で判定し、`apps/<アプリ>/seed.json` のデータを入れます。
 - 何度実行しても、同じ名前のデータは重複しません。
 - 期限は「今日から○日後」で作るので、いつ実行しても期限の警告が出ます。
 - 既定ではデモ用アカウント `demo@example.com` / `demo1234` に入れます。自分のアカウントに入れたいときは `SEED_EMAIL` と `SEED_PASSWORD` を指定します。
@@ -108,12 +111,18 @@ API_URL=http://172.28.37.127:3001 node scripts/seed-dev.mjs    # Windows: set AP
 
 ## Skeleton Crew アピール
 
-設定ファイル（JSON）を差し替えるだけで、まったく異なる目的のアプリが派生します。
+共通のテンプレート（`backend/`、`frontend/`）の上に、アプリごとの設定を置くだけで、まったく異なる目的のアプリが派生します。コードはアプリ固有の分岐を持たず、違いはすべて `apps/<アプリ>/config.json` から読み込みます。
 
 ```
-config/
-├── homestock.json          ← 家庭向け
-└── homestock-disaster.json ← 防災向け
+apps/
+├── homestock/                ← アプリ1: 家庭向け
+│   ├── config.json           設定（これがアプリそのもの）
+│   ├── seed.json             サンプルデータ
+│   └── compose.yml           開発環境での起動設定
+└── homestock-disaster/       ← アプリ2: 防災向け
+    ├── config.json
+    ├── seed.json
+    └── compose.yml
 ```
 
 切り替わるもの:
@@ -128,7 +137,11 @@ config/
 ```
 HomeStock/
 ├── .kiro/                  # Kiro steering docs
-├── config/                 # 設定駆動JSON
+├── apps/                   # 2つのアプリ（設定・サンプルデータ・起動設定）
+│   ├── homestock/
+│   └── homestock-disaster/
+├── deploy/                 # 本番用（Caddy・DB初期化）
+├── scripts/                # 開発用スクリプト（テストデータ投入）
 ├── docs/                   # 設計書・運用ログ
 ├── backend/                # Node.js + Express
 │   ├── src/
