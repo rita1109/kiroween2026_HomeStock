@@ -89,6 +89,23 @@ APP_CONFIG: /app/config/homestock.json
 
 変更後は `podman compose up -d backend` で反映されます。アプリ名・アイコン・機能の表示は、バックエンドの `GET /api/config` を通じて画面に反映されます。
 
+### 開発用のテストデータ
+
+DBを作り直した後や、動作確認・デモの前に、サンプルの在庫と買い物メモを一括で入れられます（Node.js 18 以上が必要）。
+
+```bash
+node scripts/seed-dev.mjs
+
+# WSL 上で動かしている場合は、WSL の IP を指定する
+API_URL=http://172.28.37.127:3001 node scripts/seed-dev.mjs    # Windows: set API_URL=... を先に実行
+```
+
+- 動いているアプリ（おうちストック / 防災）を自動で判定し、そのアプリ向けのデータを入れます。
+- 何度実行しても、同じ名前のデータは重複しません。
+- 期限は「今日から○日後」で作るので、いつ実行しても期限の警告が出ます。
+- 既定ではデモ用アカウント `demo@example.com` / `demo1234` に入れます。自分のアカウントに入れたいときは `SEED_EMAIL` と `SEED_PASSWORD` を指定します。
+- 公開サーバーに誤って投入しないよう、手元・社内ネットワーク以外が接続先のときは中止します。
+
 ## Skeleton Crew アピール
 
 設定ファイル（JSON）を差し替えるだけで、まったく異なる目的のアプリが派生します。
