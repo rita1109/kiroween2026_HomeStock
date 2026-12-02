@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "スキーマ・依存関係の変更リマインド",
+      "trigger": "PostFileSave",
+      "description": "init.sql や package.json を保存したときに、開発中に実際に起きた不具合（既存DBに反映されない・コンテナの再ビルド漏れ）を防ぐ確認をさせる。",
+      "matcher": "(backend[\\\\/]src[\\\\/]db[\\\\/]init\\.sql|(backend|frontend)[\\\\/]package\\.json)$",
+      "action": {
+        "type": "agent",
+        "prompt": "データベースのスキーマ、または依存パッケージが変更されました。次を確認してください。\n- init.sql を変えた場合: init.sql は「空のDBの初回起動時」にしか実行されません。動いている開発DBや本番DBには反映されないため、既存データを消さずに反映する方法（ALTER TABLE など）を用意するか、データが消えることをユーザーに事前に伝えて確認を取ってください。`compose down -v` を黙って実行しないこと。あわせて backend/src/types/index.ts と関連するAPI・画面を更新してください。\n- package.json を変えた場合: 開発用コンテナは起動時のイメージの node_modules を使うため、`podman compose up -d --build` で再ビルドしないと、追加したパッケージが見つからず起動に失敗します。再ビルドしたうえで、`npm audit --omit=dev` の結果も確認してください。"
+      }
+    }
+  ]
+}
