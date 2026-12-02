@@ -3,7 +3,8 @@
 #   cp .env.prod.example .env.prod      # 値を編集する
 #   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
 #
-# 構成: web(Caddy: HTTPS・画面配信・中継) → backend-home / backend-disaster → db(PostgreSQL)
+# 構成: web(Caddy: HTTPS・画面配信・中継) → backend-home / backend-disaster → db(PostgreSQL・1つ)
+# アカウントは2つのアプリで共通（同じ users テーブル）。世帯・在庫はアプリごとに分かれる。
 # 公開するのは web の 80 / 443 だけ。DB とバックエンドはサーバーの外に公開しない。
 
 # 開発用と同じプロジェクト名だと、DBのボリュームを共有して上書きしてしまうため分ける
@@ -37,6 +38,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-homestock}:${POSTGRES_PASSWORD}@db:5432/homestock
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET を .env.prod に設定してください（32文字以上）}
       FRONTEND_URL: ${HOME_URL:?HOME_URL を .env.prod に設定してください}
+      # 同じアカウントで行き来できるアプリの URL（画面の「〇〇へ」ボタンが使う）
+      APP_URLS: '{"homestock":"${HOME_URL}","homestock-disaster":"${DISASTER_URL}"}'
       TRUST_PROXY: "1"
     depends_on:
       db:
@@ -55,9 +58,11 @@ services:
     restart: unless-stopped
     environment:
       APP_CONFIG: /app/apps/homestock-disaster/config.json
-      DATABASE_URL: postgresql://${POSTGRES_USER:-homestock}:${POSTGRES_PASSWORD}@db:5432/homestock_disaster
+      # 2つのアプリは同じデータベースを使う（アカウントは共通、世帯はアプリごとに households.app_id で分かれる）
+      DATABASE_URL: postgresql://${POSTGRES_USER:-homestock}:${POSTGRES_PASSWORD}@db:5432/homestock
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET を .env.prod に設定してください（32文字以上）}
       FRONTEND_URL: ${DISASTER_URL:?DISASTER_URL を .env.prod に設定してください}
+      APP_URLS: '{"homestock":"${HOME_URL}","homestock-disaster":"${DISASTER_URL}"}'
       TRUST_PROXY: "1"
     depends_on:
       db:

@@ -32,11 +32,20 @@ export interface AppConfig {
   kiro: KiroConfig;
 }
 
+/** 同じアカウントで行き来できる、ほかのアプリ（URL が設定されているものだけ返る） */
+export interface RelatedApp {
+  appId: string;
+  appName: string;
+  appIcon: string;
+  /** ホスト名の部分が `{host}` のことがある（開発環境。画面を開いているホスト名に置き換える） */
+  url: string;
+}
+
 /** GET /api/config が返す公開設定（セリフ等は含まない） */
 export type PublicAppConfig = Pick<
   AppConfig,
   "appId" | "appName" | "appIcon" | "description" | "features"
-> & { approvalThreshold: number | null };
+> & { approvalThreshold: number | null; relatedApps: RelatedApp[] };
 
 const defaultConfig: AppConfig = {
   appId: "homestock",

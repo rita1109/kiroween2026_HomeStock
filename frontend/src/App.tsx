@@ -22,6 +22,7 @@ import DisasterSettings from "./pages/DisasterSettings";
 import Sufficiency from "./pages/Sufficiency";
 import Checklist from "./pages/Checklist";
 import Expenses from "./pages/Expenses";
+import HandoffNotice from "./components/HandoffNotice";
 import { ToastProvider } from "./components/Toast";
 
 /** 画面のルート。アプリ固有の画面は、config の機能フラグが有効なときだけ登録する */
@@ -68,6 +69,7 @@ export default function App() {
           <ToastProvider>
             <BrowserRouter>
               <AppRoutes />
+              <HandoffNotice />
             </BrowserRouter>
           </ToastProvider>
         </KiroCostumeProvider>

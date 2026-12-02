@@ -10,6 +10,8 @@ export interface User {
 export interface Household {
   id: string;
   name: string;
+  /** どのアプリの世帯か（アカウントは共通で、世帯はアプリごと） */
+  app_id: string;
   invite_code: string;
   created_by: string;
   created_at: Date;

@@ -30,6 +30,8 @@ services:
       # 既定はおうちストック。防災で動かすときは apps/homestock-disaster/compose.yml を重ねる
       APP_CONFIG: /app/apps/homestock/config.json
       FRONTEND_URL: http://localhost:5173
+      # 同じアカウントで行き来できるアプリの URL。{host} は、画面を開いているホスト名に置き換わる
+      APP_URLS: '{"homestock":"http://{host}:5173","homestock-disaster":"http://{host}:5174"}'
     volumes:
       - ./backend/src:/app/src
       - ./apps:/app/apps

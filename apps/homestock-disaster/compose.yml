@@ -3,8 +3,8 @@
 #   podman compose -f docker-compose.yml -f apps/homestock-disaster/compose.yml up -d
 #
 # 共通の docker-compose.yml に、このアプリの設定ファイルだけを指定する。
-# 開発用のDBは1つなので、アプリを切り替えるときは、DBを分けるか、データを消してから使う
-# （家庭向けで作った世帯のカテゴリは、防災のカテゴリには変わらない）。
+# 開発用のDBは、おうちストックと共有する。アカウントは共通で、世帯・在庫はアプリごとに別
+# （households.app_id）。データを消さずに、いつでも切り替えられる。
 services:
   backend:
     environment:

@@ -14,6 +14,8 @@ CREATE TABLE users (
 CREATE TABLE households (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   name VARCHAR(100) NOT NULL,
+  -- どのアプリの世帯か（アカウントは共通で、世帯はアプリごと）。db/migrations/002_shared_accounts.sql と同じ形
+  app_id VARCHAR(50) NOT NULL,
   invite_code VARCHAR(20) UNIQUE NOT NULL,
   created_by UUID REFERENCES users(id),
   created_at TIMESTAMP DEFAULT NOW(),
@@ -132,6 +134,16 @@ CREATE TABLE evacuation_checklist (
   sort_order INT DEFAULT 0,
   updated_at TIMESTAMP DEFAULT NOW()
 );
+
+-- login_handoffs（アプリ間の移動用の使い捨てコード。db/migrations/002_shared_accounts.sql と同じ形）
+CREATE TABLE login_handoffs (
+  code_hash CHAR(64) PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_app_id VARCHAR(50) NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_login_handoffs_expires ON login_handoffs (expires_at);
 
 -- idempotency_keys（二重送信防止）
 CREATE TABLE idempotency_keys (

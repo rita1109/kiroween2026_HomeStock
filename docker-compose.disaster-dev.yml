@@ -29,6 +29,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       APP_CONFIG: /app/apps/homestock-disaster/config.json
       FRONTEND_URL: http://localhost:5174
+      APP_URLS: '{"homestock":"http://{host}:5173","homestock-disaster":"http://{host}:5174"}'
     volumes:
       - ./backend/src:/app/src
       - ./apps:/app/apps

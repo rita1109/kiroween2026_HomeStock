@@ -3,6 +3,7 @@
   "appName": "おうちストック 防災",
   "appIcon": "🛡️",
   "description": "もしもの備えを、いつもの安心に",
+  "relatedApps": ["homestock"],
   "categories": [
     { "name": "水", "icon": "💧", "keywords": ["水", "ミネラル", "天然水", "飲料水"], "perPersonPerDay": 6, "unit": "本(500ml)" },
     { "name": "食料", "icon": "🍚", "keywords": ["食品", "缶詰", "乾パン", "レトルト", "米", "アルファ米", "カップ麺", "ラーメン", "パン", "非常食", "ゼリー", "クラッカー", "栄養"], "perPersonPerDay": 3, "unit": "食" },

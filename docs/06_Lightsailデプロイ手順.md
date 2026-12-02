@@ -13,9 +13,11 @@
    │ backend-home      │ backend-disaster │   同じイメージ、設定JSONだけ違う
    └─────────┬─────────┘
         ┌────▼─────┐
-        │    db    │   homestock / homestock_disaster の2つのDB
+        │    db    │   homestock の1つのDB（2つのアプリで共有）
         └──────────┘
 ```
+
+アカウント（`users`）は2つのアプリで共通で、同じメール・パスワードでどちらにもログインできます。世帯・在庫・買い物メモはアプリごとに分かれます（`households.app_id`）。アプリ間の移動は、画面の「〇〇へ」ボタン（使い捨てのコードで再ログイン不要）で、移動先の URL には `.env.prod` の `HOME_URL` / `DISASTER_URL` が使われます。
 
 公開されるのは 80 と 443 だけです。DB とバックエンドはサーバーの外から届きません。
 
@@ -98,16 +100,14 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml logs -f backend-h
 # 停止（データは残る）
 docker compose --env-file .env.prod -f docker-compose.prod.yml down
 
-# DBのバックアップ（2つのアプリ分）
+# DBのバックアップ（2つのアプリで1つのDB）
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T db \
-  pg_dump -U homestock homestock > backup-home.sql
-docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T db \
-  pg_dump -U homestock homestock_disaster > backup-disaster.sql
+  pg_dump -U homestock homestock > backup.sql
 ```
 
 - **`down -v` は使わないでください。** DB のデータと取得済みの証明書が消えます。証明書は発行回数に制限があるため、消すと再取得できないことがあります。
 - Lightsail の**スナップショット**もバックアップになります。公開前と大きな変更の前に取っておくと安心です。
-- スキーマ（`init.sql`）は**初回起動時の空のDBにだけ**適用されます。テーブルを変更した場合は、既存のDBに手でマイグレーションする必要があります。
+- スキーマ（`init.sql`）は**初回起動時の空のDBにだけ**適用されます。テーブルを変更するときは、`backend/src/db/migrations/` に冪等なSQLを足してください。バックエンドの起動時に、未適用のものが自動で適用されます（`schema_migrations` に記録）。適用の前には `pg_dump` かスナップショットを取ってください。
 
 ## 7. 公開するときの注意
 

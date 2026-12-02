@@ -26,7 +26,9 @@ import shoppingRouter from "./routes/shopping.js";
 import configRouter from "./routes/config.js";
 import disasterRouter from "./routes/disaster.js";
 import expensesRouter from "./routes/expenses.js";
+import handoffRouter from "./routes/handoff.js";
 import { runMigrations } from "./db/migrate.js";
+import { findHouseholdId } from "./lib/app-household.js";
 
 // ── Startup validation ──
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -83,10 +85,13 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api", apiLimiter);
 app.use("/api/auth/login", loginLimiter);
 app.use("/api/auth/register", registerLimiter);
+// アプリ間の移動コードの引き換え。コードの総当たりを防ぐため、ログインと同じ制限をかける
+app.use("/api/auth/handoff/redeem", loginLimiter);
 app.use("/api/ocr", ocrLimiter);
 
 // Mount routes
 app.use("/api/config", configRouter);
+app.use("/api/auth/handoff", handoffRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/households", householdsRouter);
 app.use("/api/categories", categoriesRouter);
@@ -121,13 +126,10 @@ io.on("connection", async (socket) => {
     const payload = jwt.verify(token, JWT_SECRET, {
       algorithms: ["HS256"],
     }) as { userId: string };
-    const result = await pool.query(
-      "SELECT household_id FROM household_members WHERE user_id = $1 LIMIT 1",
-      [payload.userId]
-    );
+    // このアプリの世帯の部屋にだけ参加させる（アカウントは共通だが、世帯はアプリごと）
+    const householdId = await findHouseholdId(pool, payload.userId, appConfig.appId);
 
-    if (result.rows.length > 0) {
-      const householdId = result.rows[0].household_id;
+    if (householdId) {
       socket.join(householdId);
       socket.data.userId = payload.userId;
       socket.data.householdId = householdId;

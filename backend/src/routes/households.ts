@@ -4,6 +4,7 @@ import pool from "../config/database.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { appConfig } from "../config/app-config.js";
 import { fail, asyncHandler } from "../lib/errors.js";
+import { findHouseholdId } from "../lib/app-household.js";
 
 const router = Router();
 
@@ -29,12 +30,8 @@ router.post("/", asyncHandler(async (req, res) => {
     fail("VALIDATION_ERROR", "世帯名は必須です");
   }
 
-  // Check if user is already in a household
-  const existingMembership = await pool.query(
-    "SELECT id FROM household_members WHERE user_id = $1",
-    [userId]
-  );
-  if (existingMembership.rows.length > 0) {
+  // このアプリの世帯にすでに所属していないか（別のアプリの世帯には、同時に所属できる）
+  if (await findHouseholdId(pool, userId, appConfig.appId)) {
     fail("CONFLICT", "既に世帯に所属しています");
   }
 
@@ -47,10 +44,10 @@ router.post("/", asyncHandler(async (req, res) => {
 
     // Create household
     const householdResult = await client.query(
-      `INSERT INTO households (name, invite_code, created_by)
-       VALUES ($1, $2, $3)
+      `INSERT INTO households (name, app_id, invite_code, created_by)
+       VALUES ($1, $2, $3, $4)
        RETURNING *`,
-      [name, inviteCode, userId]
+      [name, appConfig.appId, inviteCode, userId]
     );
     const household = householdResult.rows[0];
 
@@ -133,12 +130,8 @@ router.post("/join", asyncHandler(async (req, res) => {
     fail("VALIDATION_ERROR", "招待コードは必須です");
   }
 
-  // Check if user is already in a household
-  const existingMembership = await pool.query(
-    "SELECT id FROM household_members WHERE user_id = $1",
-    [userId]
-  );
-  if (existingMembership.rows.length > 0) {
+  // このアプリの世帯にすでに所属していないか（別のアプリの世帯には、同時に所属できる）
+  if (await findHouseholdId(pool, userId, appConfig.appId)) {
     fail("CONFLICT", "既に世帯に所属しています");
   }
 
@@ -152,6 +145,11 @@ router.post("/join", asyncHandler(async (req, res) => {
   }
 
   const household = householdResult.rows[0];
+
+  // 別のアプリの世帯には参加できない（カテゴリや在庫の形がアプリごとに違うため）
+  if (household.app_id !== appConfig.appId) {
+    fail("VALIDATION_ERROR", "この招待コードは、別のアプリの世帯のものです。招待してくれた人に、このアプリの招待コードを聞いてください");
+  }
 
   // Add user as member
   await pool.query(

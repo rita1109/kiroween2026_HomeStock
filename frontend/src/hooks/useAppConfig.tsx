@@ -21,6 +21,7 @@ const fallback: PublicAppConfig = {
   description: defaultConfig.description,
   features: { ...defaultConfig.features, shoppingMemo: true },
   approvalThreshold: null,
+  relatedApps: [],
 };
 
 const AppConfigContext = createContext<PublicAppConfig>(fallback);

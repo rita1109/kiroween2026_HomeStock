@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "../config/database.js";
 import { authMiddleware } from "../middleware/auth.js";
+import { appConfig } from "../config/app-config.js";
+import { findHouseholdId } from "../lib/app-household.js";
 
 const router = Router();
 
@@ -135,16 +137,14 @@ router.get("/me", authMiddleware, async (req: Request, res: Response) => {
 
     const user = userResult.rows[0];
 
-    const memberResult = await pool.query(
-      "SELECT household_id FROM household_members WHERE user_id = $1 LIMIT 1",
-      [req.userId]
-    );
+    // このアプリの世帯だけを返す（アカウントは共通だが、世帯はアプリごと）
+    const householdId = await findHouseholdId(pool, req.userId!, appConfig.appId);
 
     res.json({
       success: true,
       data: {
         ...user,
-        household_id: memberResult.rows[0]?.household_id || null,
+        household_id: householdId,
       },
     });
   } catch (err) {

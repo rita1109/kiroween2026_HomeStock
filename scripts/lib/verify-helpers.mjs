@@ -33,11 +33,11 @@ export function check(label, condition, detail = "") {
   }
 }
 
-function requestWithHostHeader(method, path, headers, payload) {
+function requestWithHostHeader(base, hostHeader, method, path, headers, payload) {
   return new Promise((resolve, reject) => {
-    const url = new URL(API_URL + path);
+    const url = new URL(base + path);
     const req = http.request(
-      { method, hostname: url.hostname, port: url.port || 80, path: url.pathname + url.search, headers: { ...headers, Host: HOST_HEADER } },
+      { method, hostname: url.hostname, port: url.port || 80, path: url.pathname + url.search, headers: { ...headers, Host: hostHeader } },
       (res) => {
         let text = "";
         res.setEncoding("utf8");
@@ -51,7 +51,11 @@ function requestWithHostHeader(method, path, headers, payload) {
   });
 }
 
-export async function call(method, path, { token, body, headers } = {}) {
+/**
+ * @param options.base       接続先。省略すると API_URL（2つのアプリを同時に確認するときは、もう一方を指定する）
+ * @param options.hostHeader Host ヘッダー。省略すると HOST_HEADER
+ */
+export async function call(method, path, { token, body, headers, base = API_URL, hostHeader = HOST_HEADER } = {}) {
   const allHeaders = {
     ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -60,10 +64,10 @@ export async function call(method, path, { token, body, headers } = {}) {
   const payload = body !== undefined ? JSON.stringify(body) : undefined;
   let status;
   let text;
-  if (HOST_HEADER) {
-    ({ status, text } = await requestWithHostHeader(method, path, allHeaders, payload));
+  if (hostHeader) {
+    ({ status, text } = await requestWithHostHeader(base, hostHeader, method, path, allHeaders, payload));
   } else {
-    const res = await fetch(API_URL + path, { method, headers: allHeaders, body: payload });
+    const res = await fetch(base + path, { method, headers: allHeaders, body: payload });
     status = res.status;
     text = await res.text();
   }

@@ -86,6 +86,12 @@ export interface AppConfig {
   categories: CategoryConfig[];
   alertRules: AlertRules;
   features: Features;
+  /**
+   * 同じアカウントで行き来できる、ほかのアプリの ID（apps/<ID>/）。
+   * 名前・アイコンはそのアプリの config.json から読み、URL は環境変数 APP_URLS で渡す。
+   * URL が設定されていないアプリは表示されない（単独でも動く）。
+   */
+  relatedApps: string[];
   /** features.checklist が有効なアプリで設定する */
   checklist?: ChecklistConfig;
   kiro: KiroConfig;

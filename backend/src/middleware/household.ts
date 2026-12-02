@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import pool from "../config/database.js";
+import { appConfig } from "../config/app-config.js";
+import { findHouseholdId } from "../lib/app-household.js";
 
 export async function householdMiddleware(
   req: Request,
@@ -14,19 +16,17 @@ export async function householdMiddleware(
       return;
     }
 
-    const result = await pool.query(
-      `SELECT household_id FROM household_members WHERE user_id = $1 LIMIT 1`,
-      [userId]
-    );
+    // このアプリの世帯だけを探す（アカウントは共通だが、世帯はアプリごと）
+    const householdId = await findHouseholdId(pool, userId, appConfig.appId);
 
-    if (result.rows.length === 0) {
+    if (!householdId) {
       res
         .status(403)
         .json({ success: false, error: "世帯に所属していません" });
       return;
     }
 
-    req.householdId = result.rows[0].household_id;
+    req.householdId = householdId;
     next();
   } catch (err) {
     console.error("Household middleware error:", err);

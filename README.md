@@ -98,6 +98,10 @@ podman compose -f docker-compose.disaster-dev.yml up -d --build
 # 止めるとき: podman compose -f docker-compose.disaster-dev.yml down   （-v は付けない）
 ```
 
+**同じアカウントで、2つのアプリを行き来できます。** アカウントは共通で、世帯・在庫・買い物メモはアプリごとに別です。画面の上の「〇〇へ」ボタンを押すと、再ログインなしで、もう一方のアプリが開きます（60秒・1回限りの使い捨てコードを使い、URLの `#` 以降に載せるのでサーバーのログにも残りません）。行き来できるアプリは config の `relatedApps`、移動先の URL は環境変数 `APP_URLS` で決まります。URL がなければボタンは出ず、1つのアプリだけでも動きます。
+
+1つの物は、片方のアプリにだけ登録します（両方に登録すると二重に数えます）。日常にも使う備蓄（ローリングストック）は、防災の在庫として登録してください。
+
 アプリ名・アイコン・機能の表示は、バックエンドの `GET /api/config` を通じて画面に反映されます。各アプリの詳細は [apps/homestock](apps/homestock/README.md)、[apps/homestock-disaster](apps/homestock-disaster/README.md) を参照してください。
 
 ### 開発用のテストデータ

@@ -44,7 +44,10 @@ client.interceptors.response.use(
       // リロードせずそのままエラーを返す。トークン失効のときだけログインへ戻す。
       const url: string = error.config?.url ?? "";
       const isAuthAttempt =
-        url.includes("/api/auth/login") || url.includes("/api/auth/register");
+        url.includes("/api/auth/login") ||
+        url.includes("/api/auth/register") ||
+        // 期限切れの移動コードで失敗しても、いまのログインは維持する
+        url.includes("/api/auth/handoff/redeem");
       const onPublicPage = ["/login", "/register", "/join"].includes(
         window.location.pathname
       );

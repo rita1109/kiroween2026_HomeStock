@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { appConfig } from "../config/app-config.js";
+import { relatedApps } from "../config/related-apps.js";
 
 const router = Router();
 
@@ -19,6 +20,8 @@ router.get("/", (_req, res) => {
       description: appConfig.description,
       features: appConfig.features,
       approvalThreshold: appConfig.alertRules.approvalThreshold ?? null,
+      // 同じアカウントで行き来できる、ほかのアプリ（URL が設定されているものだけ）
+      relatedApps,
     },
   });
 });
