@@ -24,6 +24,7 @@ const fallback: PublicAppConfig = {
   approvalThreshold: null,
   relatedApps: [],
   approvalSuggestion: null,
+  loaded: false,
 };
 
 const AppConfigContext = createContext<PublicAppConfig>(fallback);
@@ -35,12 +36,13 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     client
       .get<PublicAppConfig>("/api/config")
       .then(({ data }) => {
-        setConfig(data);
+        setConfig({ ...data, loaded: true });
         // features.offline に合わせて、オフライン用のしくみ（Service Worker）を登録・解除する
         void syncOfflineSupport(data.features.offline);
       })
       .catch(() => {
         // 取得失敗時は既定値のまま動かす（登録も解除もしない。通信が切れているだけかもしれないため）
+        setConfig((current) => ({ ...current, loaded: true }));
       });
   }, []);
 

@@ -126,7 +126,7 @@ export default function Notifications() {
               key={notif.id}
               onClick={() => !notif.is_read && handleMarkAsRead(notif.id)}
               className={`w-full text-left rounded-xl p-4 flex items-start gap-3 transition-colors ${
-                notif.is_read ? "opacity-60" : ""
+                notif.is_read ? "" : "font-medium"
               }`}
               style={{
                 backgroundColor: "var(--color-bg-card)",

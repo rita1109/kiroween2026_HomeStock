@@ -121,7 +121,7 @@ export default function Deals() {
           type="submit"
           disabled={busy || !name.trim() || !url.trim()}
           className="w-full py-2.5 rounded-xl text-sm font-bold text-white transition-colors disabled:opacity-50"
-          style={{ backgroundColor: "var(--color-accent)" }}
+          style={{ backgroundColor: "var(--color-accent-fill)" }}
         >
           追加
         </button>
@@ -148,7 +148,7 @@ export default function Deals() {
                   </span>
                 </a>
               ) : (
-                <div className="flex-1 min-w-0 p-4 opacity-60">
+                <div className="flex-1 min-w-0 p-4">
                   <span className="block font-medium text-[var(--color-text-primary)] truncate">{site.name}</span>
                   <span className="block text-xs text-[var(--color-danger)]">開けないURLです。削除してください</span>
                 </div>

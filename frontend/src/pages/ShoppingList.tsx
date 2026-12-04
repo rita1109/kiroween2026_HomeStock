@@ -146,7 +146,7 @@ export default function ShoppingList() {
             type="submit"
             disabled={adding || !newName.trim()}
             className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-colors disabled:opacity-50"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
             追加
           </button>
@@ -195,7 +195,7 @@ export default function ShoppingList() {
                   </p>
                 )}
                 {item.added_by_name && (
-                  <p className="text-[10px] text-[var(--color-text-secondary)] opacity-60 mt-0.5">
+                  <p className="text-[10px] text-[var(--color-text-secondary)] mt-0.5">
                     {item.added_by_name}
                   </p>
                 )}
@@ -214,13 +214,13 @@ export default function ShoppingList() {
           {doneItems.map((item) => (
             <div
               key={item.id}
-              className="rounded-xl p-4 flex items-center gap-3 opacity-60"
+              className="rounded-xl p-4 flex items-center gap-3"
               style={{ backgroundColor: "var(--color-bg-card)" }}
             >
               <button
                 onClick={() => handleToggle(item)}
                 className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors"
-                style={{ backgroundColor: "var(--color-accent)" }}
+                style={{ backgroundColor: "var(--color-accent-fill)" }}
                 aria-label={`${item.name}を未完了に戻す`}
               >
                 <span className="text-white text-xs">✓</span>
@@ -235,7 +235,7 @@ export default function ShoppingList() {
                   </p>
                 )}
                 {item.added_by_name && (
-                  <p className="text-[10px] text-[var(--color-text-secondary)] opacity-60 mt-0.5">
+                  <p className="text-[10px] text-[var(--color-text-secondary)] mt-0.5">
                     {item.added_by_name}
                   </p>
                 )}

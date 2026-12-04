@@ -134,7 +134,7 @@ export default function Checklist() {
               type="submit"
               disabled={busy || !newName.trim()}
               className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-colors disabled:opacity-50"
-              style={{ backgroundColor: "var(--color-accent)" }}
+              style={{ backgroundColor: "var(--color-accent-fill)" }}
             >
               追加
             </button>
@@ -157,7 +157,7 @@ export default function Checklist() {
                   className="w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors"
                   style={{
                     borderColor: "var(--color-accent)",
-                    backgroundColor: item.is_checked ? "var(--color-accent)" : "transparent",
+                    backgroundColor: item.is_checked ? "var(--color-accent-fill)" : "transparent",
                   }}
                 >
                   {item.is_checked && <span className="text-white text-xs">✓</span>}

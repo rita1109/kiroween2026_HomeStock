@@ -64,6 +64,18 @@ export interface Notification {
   user_id: string | null;
 }
 
+/** レシート読み取りの修正の学習（世帯ごと）。読み取られた文字 → 直した品名・カテゴリ */
+export interface OcrCorrection {
+  id: string;
+  household_id: string;
+  /** 空白・全角半角・大文字小文字を揃えた、読み取られた文字 */
+  original_text: string;
+  corrected_name: string;
+  category_id: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
 /** 購入の稟議（承認）。申請と、その判断 */
 export interface PurchaseRequest {
   id: string;

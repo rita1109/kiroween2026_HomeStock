@@ -150,7 +150,7 @@ export default function Family() {
                   <span
                     className={`text-xs px-2 py-1 rounded-full ${
                       member.role === "owner"
-                        ? "bg-[var(--color-accent)]/20 text-[var(--color-accent)]"
+                        ? "bg-[var(--color-accent)]/20 text-[var(--color-text-primary)] border border-[var(--color-accent)]"
                         : "bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)]"
                     }`}
                   >
@@ -172,7 +172,7 @@ export default function Family() {
 
             {inviteUrl && (
               <div className="bg-white rounded-xl p-4 inline-block mb-4">
-                <QRCodeSVG value={inviteUrl} size={180} level="M" />
+                <QRCodeSVG value={inviteUrl} size={180} level="M" role="img" aria-label="家族を招待するQRコード（カメラで読み取ると、この世帯に参加できます）" />
               </div>
             )}
 
@@ -185,8 +185,8 @@ export default function Family() {
                 className="px-4 py-2.5 rounded-xl text-sm font-bold text-white transition-colors shrink-0"
                 style={{
                   backgroundColor: copied
-                    ? "var(--color-success)"
-                    : "var(--color-accent)",
+                    ? "var(--color-success-fill)"
+                    : "var(--color-accent-fill)",
                 }}
               >
                 {copied ? "コピー済み" : "コピー"}
@@ -221,7 +221,7 @@ export default function Family() {
                 type="submit"
                 disabled={creating}
                 className="w-full py-3 rounded-xl font-bold text-white transition-colors disabled:opacity-50"
-                style={{ backgroundColor: "var(--color-accent)" }}
+                style={{ backgroundColor: "var(--color-accent-fill)" }}
               >
                 {creating ? "作成中..." : "作成する"}
               </button>
@@ -261,7 +261,7 @@ export default function Family() {
                 type="submit"
                 disabled={joining}
                 className="w-full py-3 rounded-xl font-bold text-white transition-colors disabled:opacity-50"
-                style={{ backgroundColor: "var(--color-accent)" }}
+                style={{ backgroundColor: "var(--color-accent-fill)" }}
               >
                 {joining ? "参加中..." : "参加する"}
               </button>

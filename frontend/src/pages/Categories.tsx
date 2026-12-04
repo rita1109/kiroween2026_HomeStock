@@ -92,7 +92,7 @@ export default function Categories() {
         <button
           onClick={() => setShowAdd(!showAdd)}
           className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-colors"
-          style={{ backgroundColor: "var(--color-accent)" }}
+          style={{ backgroundColor: "var(--color-accent-fill)" }}
         >
           {showAdd ? "キャンセル" : "＋ 追加"}
         </button>
@@ -133,7 +133,7 @@ export default function Categories() {
           <button
             type="submit"
             className="w-full py-2 rounded-xl font-bold text-white text-sm transition-colors"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
             追加する
           </button>

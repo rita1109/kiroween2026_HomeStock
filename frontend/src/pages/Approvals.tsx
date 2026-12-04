@@ -153,7 +153,7 @@ export default function Approvals() {
             onClick={() => setTab(t.id)}
             className="py-2.5 rounded-xl text-sm font-bold border transition-colors"
             style={{
-              backgroundColor: tab === t.id ? "var(--color-accent)" : "transparent",
+              backgroundColor: tab === t.id ? "var(--color-accent-fill)" : "transparent",
               color: tab === t.id ? "#fff" : "var(--color-text-primary)",
               borderColor: "var(--color-accent)",
             }}
@@ -188,7 +188,7 @@ export default function Approvals() {
             type="submit"
             disabled={busy || !itemName.trim() || !amount || !reason.trim()}
             className="w-full py-3 rounded-xl font-bold text-white disabled:opacity-50"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
             申請する
           </button>
@@ -239,7 +239,7 @@ export default function Approvals() {
                   onClick={() => handleDecide(a, "approve")}
                   disabled={busy}
                   className="py-2.5 rounded-xl font-bold text-white disabled:opacity-50"
-                  style={{ backgroundColor: "var(--color-success)" }}
+                  style={{ backgroundColor: "var(--color-success-fill)" }}
                 >
                   承認
                 </button>

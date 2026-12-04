@@ -26,6 +26,7 @@ import Deals from "./pages/Deals";
 import HandoffNotice from "./components/HandoffNotice";
 import QrScanner from "./pages/QrScanner";
 import Approvals from "./pages/Approvals";
+import NotFound from "./pages/NotFound";
 import { ToastProvider } from "./components/Toast";
 
 /** 画面のルート。アプリ固有の画面は、config の機能フラグが有効なときだけ登録する */
@@ -36,6 +37,8 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/join" element={<JoinHousehold />} />
+      {/* どの画面にも当てはまらないパス（このアプリで無効な機能の画面を含む）。ログイン前でも見られる */}
+      <Route path="*" element={<NotFound />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />

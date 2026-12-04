@@ -39,11 +39,11 @@ export default function Register() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center p-4"
+      className="min-h-screen flex items-center justify-center p-4 cobweb relative overflow-hidden"
       style={{ backgroundColor: "var(--color-bg-primary)" }}
     >
       <div
-        className="w-full max-w-sm rounded-2xl p-8 shadow-xl"
+        className="relative z-10 w-full max-w-sm rounded-2xl p-8 shadow-xl"
         style={{ backgroundColor: "var(--color-bg-card)" }}
       >
         <div className="text-center mb-8">
@@ -125,13 +125,13 @@ export default function Register() {
             type="submit"
             disabled={loading}
             className="w-full py-3 rounded-xl font-bold text-white transition-colors disabled:opacity-50"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-fill)" }}
             onMouseOver={(e) =>
               (e.currentTarget.style.backgroundColor =
-                "var(--color-accent-hover)")
+                "var(--color-accent-fill-hover)")
             }
             onMouseOut={(e) =>
-              (e.currentTarget.style.backgroundColor = "var(--color-accent)")
+              (e.currentTarget.style.backgroundColor = "var(--color-accent-fill)")
             }
           >
             {loading ? "登録中..." : "登録する"}

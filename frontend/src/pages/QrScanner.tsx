@@ -150,7 +150,7 @@ export default function QrScanner() {
             type="submit"
             disabled={!manual.trim()}
             className="px-4 py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
             参加
           </button>

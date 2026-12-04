@@ -25,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {message && (
         <div
           className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-md rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg animate-fade-in"
-          style={{ backgroundColor: "var(--color-accent)" }}
+          style={{ backgroundColor: "var(--color-accent-fill)" }}
           role="status"
           aria-live="polite"
         >

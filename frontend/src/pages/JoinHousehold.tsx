@@ -60,11 +60,11 @@ export default function JoinHousehold() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center p-4"
+      className="min-h-screen flex items-center justify-center p-4 cobweb relative overflow-hidden"
       style={{ backgroundColor: "var(--color-bg-primary)" }}
     >
       <div
-        className="w-full max-w-sm rounded-2xl p-8 shadow-xl text-center"
+        className="relative z-10 w-full max-w-sm rounded-2xl p-8 shadow-xl text-center"
         style={{ backgroundColor: "var(--color-bg-card)" }}
       >
         <span className="text-5xl block mb-3">{appConfig.appIcon}</span>
@@ -116,7 +116,7 @@ export default function JoinHousehold() {
               <Link
                 to={`/login?redirect=/join?code=${encodeURIComponent(code)}`}
                 className="block w-full py-3 rounded-xl font-bold text-white text-center transition-colors"
-                style={{ backgroundColor: "var(--color-accent)" }}
+                style={{ backgroundColor: "var(--color-accent-fill)" }}
               >
                 ログイン
               </Link>
@@ -134,7 +134,7 @@ export default function JoinHousehold() {
           <button
             onClick={() => navigate("/")}
             className="mt-4 w-full py-3 rounded-xl font-bold text-white transition-colors"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
             ホームに戻る
           </button>

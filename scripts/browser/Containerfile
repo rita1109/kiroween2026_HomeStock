@@ -8,4 +8,6 @@ WORKDIR /work
 RUN npm install -g playwright@1.49.1 \
  && npx playwright install --with-deps chromium \
  && rm -rf /var/lib/apt/lists/*
+# アクセシビリティの自動検査（audit-a11y.mjs）用。上の層を作り直さないよう、別の層にしている
+RUN npm install -g axe-core@4.10.2
 ENV NODE_PATH=/usr/local/lib/node_modules

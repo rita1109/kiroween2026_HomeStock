@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { getKiroSettings, updateKiroSettings } from "../api/kiro";
+import { useAuth } from "./useAuth";
 import type { Costume } from "../components/KiroCharacter";
 
 interface KiroCostumeContextValue {
@@ -21,17 +22,31 @@ export function KiroCostumeProvider({ children }: { children: ReactNode }) {
   const [costume, setCostumeState] = useState<Costume>("halloween");
   const [loading, setLoading] = useState(true);
 
-  // 初回読み込み
+  // ログインしているときだけ読み込む（ログイン前に呼ぶと 401 になり、公開ページ以外では
+  // ログイン画面に飛ばされてしまう。404 の画面がログイン前に見られなかった原因）。
+  // ログイン・ログアウトでトークンが変わったら、読み込み直す
+  const { token } = useAuth();
   useEffect(() => {
+    if (!token) {
+      setCostumeState("halloween");
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
     getKiroSettings()
       .then((settings) => {
-        if (settings?.costume) {
+        if (!cancelled && settings?.costume) {
           setCostumeState(settings.costume as Costume);
         }
       })
       .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   // 着せ替え変更（APIに保存 + stateを即時反映）
   const setCostume = useCallback(async (newCostume: Costume) => {

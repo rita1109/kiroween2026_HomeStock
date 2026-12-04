@@ -130,7 +130,7 @@ export default function Expenses() {
                     >
                       <div
                         className="h-full rounded-full"
-                        style={{ width: `${Math.round(c.ratio * 100)}%`, backgroundColor: "var(--color-accent)" }}
+                        style={{ width: `${Math.round(c.ratio * 100)}%`, backgroundColor: "var(--color-accent-fill)" }}
                       />
                     </div>
                   </div>

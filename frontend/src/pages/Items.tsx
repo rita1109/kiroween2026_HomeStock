@@ -139,7 +139,7 @@ export default function Items() {
             >
               <button
                 onClick={() => navigate(`/items/${item.id}/edit`)}
-                className="flex items-center gap-3 flex-1 text-left"
+                className="flex items-center gap-3 flex-1 min-w-0 text-left"
               >
                 <span className="text-2xl">
                   {item.category_icon || "📦"}
@@ -187,7 +187,7 @@ export default function Items() {
       <button
         onClick={() => navigate("/items/new")}
         className="fixed bottom-24 right-4 w-14 h-14 rounded-full text-white text-2xl shadow-lg flex items-center justify-center transition-transform hover:scale-110"
-        style={{ backgroundColor: "var(--color-accent)" }}
+        style={{ backgroundColor: "var(--color-accent-fill)" }}
         aria-label="アイテムを追加"
       >
         ＋

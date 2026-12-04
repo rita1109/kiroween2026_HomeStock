@@ -50,6 +50,8 @@ export type PublicAppConfig = Pick<
   relatedApps: RelatedApp[];
   /** 高額な買い物の登録画面で出す、稟議の提案のセリフ（機能が無効なアプリは null） */
   approvalSuggestion: string | null;
+  /** 公開設定の取得が終わったか（取得前は、機能が無効なものとして扱われるため、404 を出すのを待つのに使う） */
+  loaded: boolean;
 };
 
 const defaultConfig: AppConfig = {

@@ -1,6 +1,7 @@
 import { useState, useRef, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { scanReceipt, type OcrItemCandidate } from "../api/ocr";
+import { saveOcrCorrections, scanReceipt, type OcrItemCandidate } from "../api/ocr";
+import { enhanceContrast } from "../lib/image-preprocess";
 import { createItem, type CreateItemData } from "../api/items";
 import { getCategories, type Category } from "../api/categories";
 import { ApiError } from "../api/client";
@@ -14,6 +15,9 @@ interface EditableItem extends OcrItemCandidate {
   key: string;
   category_id: string;
   checked: boolean;
+  /** 読み取り直後（学習の反映を含む）の品名・カテゴリ。直したかどうかの判定に使う */
+  initialName: string;
+  initialCategoryId: string;
 }
 
 export default function ScanReceipt() {
@@ -26,6 +30,8 @@ export default function ScanReceipt() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // 文字認識の進み具合（0〜1）。サーバーが返せないときは null のまま
+  const [progress, setProgress] = useState<number | null>(null);
 
   // カテゴリ一覧を取得
   useEffect(() => {
@@ -37,6 +43,7 @@ export default function ScanReceipt() {
     if (!file) return;
 
     setError("");
+    setProgress(null);
     setStep("scanning");
 
     // 同じ画像を選び直しても change イベントが出るようにする
@@ -52,7 +59,7 @@ export default function ScanReceipt() {
       }
 
       // OCR実行
-      const candidates = await scanReceipt(base64);
+      const candidates = await scanReceipt(base64, setProgress);
 
       if (candidates.length === 0) {
         setError("レシートからアイテムを読み取れませんでした。手入力で追加してください。");
@@ -61,12 +68,17 @@ export default function ScanReceipt() {
       }
 
       // カテゴリ候補をIDに変換
-      const editableItems: EditableItem[] = candidates.map((c, i) => ({
-        ...c,
-        key: `ocr-${i}-${Date.now()}`,
-        category_id: matchCategoryId(c.category_suggestion, categories),
-        checked: true,
-      }));
+      const editableItems: EditableItem[] = candidates.map((c, i) => {
+        const categoryId = matchCategoryId(c.category_suggestion, categories);
+        return {
+          ...c,
+          key: `ocr-${i}-${Date.now()}`,
+          category_id: categoryId,
+          checked: true,
+          initialName: c.name,
+          initialCategoryId: categoryId,
+        };
+      });
 
       setItems(editableItems);
       setStep("review");
@@ -106,6 +118,18 @@ export default function ScanReceipt() {
         };
         await createItem(data, generateIdempotencyKey());
       }
+
+      // 確認画面で直した品名・カテゴリを、次の読み取りのために学習させる。
+      // 学習に失敗しても、在庫の保存は成功のまま（要件3-7）。
+      const corrections = toSave
+        .filter((item) => item.original_text && (item.name.trim() !== item.initialName || item.category_id !== item.initialCategoryId))
+        .map((item) => ({
+          original_text: item.original_text as string,
+          corrected_name: item.name.trim(),
+          ...(item.category_id ? { category_id: item.category_id } : {}),
+        }));
+      await saveOcrCorrections(corrections).catch(() => undefined);
+
       navigate("/items");
     } catch (err) {
       if (err instanceof ApiError) {
@@ -120,7 +144,27 @@ export default function ScanReceipt() {
 
   // === ステップ: スキャン中 ===
   if (step === "scanning") {
-    return <KiroLoading message="レシートを読み取り中..." costume={costume} />;
+    const percent = progress === null ? null : Math.round(progress * 100);
+    return (
+      <div>
+        <KiroLoading message={percent === null ? "レシートを読み取り中..." : `文字認識中... ${percent}%`} costume={costume} />
+        {percent !== null && (
+          <div className="px-8">
+            <div
+              className="h-2 rounded-full overflow-hidden"
+              style={{ backgroundColor: "var(--color-bg-secondary)" }}
+              role="progressbar"
+              aria-valuenow={percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="文字認識の進み具合"
+            >
+              <div className="h-full rounded-full transition-all" style={{ width: `${percent}%`, backgroundColor: "var(--color-accent-fill)" }} />
+            </div>
+          </div>
+        )}
+      </div>
+    );
   }
 
   // === ステップ: 撮影/アップロード ===
@@ -247,8 +291,18 @@ export default function ScanReceipt() {
                 type="text"
                 value={item.name}
                 onChange={(e) => updateItem(item.key, "name", e.target.value)}
-                className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+                aria-label="品名"
               />
+              {item.learned && (
+                <span
+                  className="ml-2 text-[10px] font-bold px-2 py-1 rounded-full border shrink-0"
+                  style={{ color: "var(--color-accent)", borderColor: "var(--color-accent)" }}
+                  title="以前に直した内容を反映しています"
+                >
+                  前回の修正を反映
+                </span>
+              )}
               <label className="ml-3 flex items-center gap-1 shrink-0">
                 <input
                   type="checkbox"
@@ -315,7 +369,7 @@ export default function ScanReceipt() {
         onClick={handleSaveAll}
         disabled={saving || missingCategory || items.filter((i) => i.checked).length === 0}
         className="w-full py-3 rounded-xl font-bold text-white transition-colors disabled:opacity-50"
-        style={{ backgroundColor: "var(--color-accent)" }}
+        style={{ backgroundColor: "var(--color-accent-fill)" }}
       >
         {saving
           ? "保存中..."
@@ -343,6 +397,16 @@ async function prepareImage(file: File): Promise<string> {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
+
+  // グレースケールにして、明るさの範囲を引き伸ばす（薄い印字・暗い場所の写真を、読み取りやすくする）。
+  // 失敗しても、前処理なしの画像で読み取りを続ける
+  try {
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    enhanceContrast(image.data);
+    ctx.putImageData(image, 0, 0);
+  } catch {
+    // 何もしない
+  }
 
   return canvas.toDataURL("image/jpeg", 0.85);
 }

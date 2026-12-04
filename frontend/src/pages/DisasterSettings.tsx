@@ -71,7 +71,7 @@ export default function DisasterSettings() {
                 onClick={() => save({ member_count: settings.member_count - 1 })}
                 disabled={saving || settings.member_count <= MEMBER_RANGE.min}
                 className="w-12 h-12 rounded-full text-2xl font-bold text-white disabled:opacity-40"
-                style={{ backgroundColor: "var(--color-accent)" }}
+                style={{ backgroundColor: "var(--color-accent-fill)" }}
                 aria-label="人数を減らす"
               >
                 −
@@ -84,7 +84,7 @@ export default function DisasterSettings() {
                 onClick={() => save({ member_count: settings.member_count + 1 })}
                 disabled={saving || settings.member_count >= MEMBER_RANGE.max}
                 className="w-12 h-12 rounded-full text-2xl font-bold text-white disabled:opacity-40"
-                style={{ backgroundColor: "var(--color-accent)" }}
+                style={{ backgroundColor: "var(--color-accent-fill)" }}
                 aria-label="人数を増やす"
               >
                 ＋
@@ -105,7 +105,7 @@ export default function DisasterSettings() {
                     aria-pressed={selected}
                     className="px-4 py-2 rounded-xl text-sm font-bold border transition-colors disabled:opacity-60"
                     style={{
-                      backgroundColor: selected ? "var(--color-accent)" : "transparent",
+                      backgroundColor: selected ? "var(--color-accent-fill)" : "transparent",
                       color: selected ? "#fff" : "var(--color-text-primary)",
                       borderColor: "var(--color-accent)",
                     }}
@@ -123,7 +123,7 @@ export default function DisasterSettings() {
           <button
             onClick={() => navigate("/disaster/sufficiency")}
             className="w-full py-3 rounded-xl font-bold text-white transition-colors"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
             備蓄の充足率を見る →
           </button>

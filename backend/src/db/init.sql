@@ -155,6 +155,19 @@ CREATE TABLE evacuation_checklist (
   updated_at TIMESTAMP DEFAULT NOW()
 );
 
+-- ocr_corrections（レシート読み取りの修正の学習。db/migrations/004_ocr_corrections.sql と同じ形）
+CREATE TABLE ocr_corrections (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  household_id UUID NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+  original_text VARCHAR(200) NOT NULL,
+  corrected_name VARCHAR(100) NOT NULL,
+  category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (household_id, original_text)
+);
+CREATE INDEX idx_ocr_corrections_household ON ocr_corrections (household_id, updated_at DESC);
+
 -- login_handoffs（アプリ間の移動用の使い捨てコード。db/migrations/002_shared_accounts.sql と同じ形）
 CREATE TABLE login_handoffs (
   code_hash CHAR(64) PRIMARY KEY,

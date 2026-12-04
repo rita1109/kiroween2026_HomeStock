@@ -107,7 +107,7 @@ export default function Dashboard() {
           <button
             onClick={() => navigate("/family")}
             className="w-full py-3 rounded-xl font-bold text-white transition-colors"
-            style={{ backgroundColor: "var(--color-accent)" }}
+            style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
             世帯を作る / 参加する →
           </button>
@@ -130,7 +130,7 @@ export default function Dashboard() {
           <h2 className="text-sm font-bold text-[var(--color-text-secondary)] mb-3">
             ⚠️ おしらせ
           </h2>
-          <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
+          <div className="grid grid-cols-2 gap-3 dashboard-cards [&>*:last-child:nth-child(odd)]:col-span-2">
             {expiryCount > 0 && (
               <button
                 onClick={() => navigate("/notifications")}
@@ -172,7 +172,7 @@ export default function Dashboard() {
       */}
       <section>
           {/* 枚数が奇数のとき、最後の 1 枚は横幅いっぱいに広げる（半分空いた段を作らない） */}
-          <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
+          <div className="grid grid-cols-2 gap-3 dashboard-cards [&>*:last-child:nth-child(odd)]:col-span-2">
             {approvalCount !== null && (
               <button
                 onClick={() => navigate("/approvals")}

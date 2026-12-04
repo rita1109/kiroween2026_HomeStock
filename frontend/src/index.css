@@ -8,10 +8,14 @@
   --color-bg-card: #1e293b;
   --color-text-primary: #e2e8f0;
   --color-text-secondary: #94a3b8;
-  --color-accent: #f97316;
-  --color-accent-hover: #fb923c;
-  --color-danger: #ef4444;
+  --color-accent: #fb923c;
+  --color-accent-hover: #fdba74;
+  /* 白い文字を載せるボタンの背景。--color-accent は暗い背景の上の文字・枠に使う明るい色で、白い文字を載せるとコントラスト（WCAG AA 4.5:1）が足りない */
+  --color-accent-fill: #c2410c;
+  --color-accent-fill-hover: #9a3412;
+  --color-danger: #f87171;
   --color-success: #22c55e;
+  --color-success-fill: #15803d;
   --color-warning: #eab308;
 }
 
@@ -22,11 +26,14 @@
   --color-bg-card: #ffffff;
   --color-text-primary: #1a1a2e;
   --color-text-secondary: #64748b;
-  --color-accent: #ea580c;
-  --color-accent-hover: #f97316;
+  --color-accent: #9a3412;
+  --color-accent-hover: #7c2d12;
+  --color-accent-fill: #c2410c;
+  --color-accent-fill-hover: #9a3412;
   --color-danger: #dc2626;
-  --color-success: #16a34a;
-  --color-warning: #ca8a04;
+  --color-success: #15803d;
+  --color-success-fill: #15803d;
+  --color-warning: #a16207;
 }
 
 /* ===== テーマ: Kiro（紫ベース） ===== */
@@ -36,10 +43,13 @@
   --color-bg-card: #3f2d7a;
   --color-text-primary: #ede9fe;
   --color-text-secondary: #a5b4fc;
-  --color-accent: #a855f7;
-  --color-accent-hover: #c084fc;
-  --color-danger: #f87171;
+  --color-accent: #d8b4fe;
+  --color-accent-hover: #e9d5ff;
+  --color-accent-fill: #7e22ce;
+  --color-accent-fill-hover: #6b21a8;
+  --color-danger: #fca5a5;
   --color-success: #4ade80;
+  --color-success-fill: #15803d;
   --color-warning: #fbbf24;
 }
 
@@ -47,6 +57,44 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* ===== ハロウィンのアクセント ===== */
+
+/* 画面の隅に、うっすらと蜘蛛の巣（ログイン・登録・参加・404）。色は文字の副色から作るので、3 つのテーマで自然に変わる */
+.cobweb::before,
+.cobweb::after {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  pointer-events: none;
+  background-image: repeating-conic-gradient(
+      from 0deg at 0 0,
+      transparent 0deg 14deg,
+      color-mix(in srgb, var(--color-text-secondary) 22%, transparent) 14deg 15deg
+    ),
+    repeating-radial-gradient(
+      circle at 0 0,
+      transparent 0 40px,
+      color-mix(in srgb, var(--color-text-secondary) 20%, transparent) 40px 41px
+    );
+  -webkit-mask-image: radial-gradient(circle at 0 0, #000 0%, transparent 78%);
+  mask-image: radial-gradient(circle at 0 0, #000 0%, transparent 78%);
+}
+.cobweb::before {
+  top: 0;
+  left: 0;
+}
+.cobweb::after {
+  right: 0;
+  bottom: 0;
+  transform: rotate(180deg);
+}
+
+/* ダッシュボードのカードの上辺に、アクセントの色の細い線 */
+.dashboard-cards > button {
+  border-top: 3px solid color-mix(in srgb, var(--color-accent) 75%, transparent);
 }
 
 html,

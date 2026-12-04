@@ -33,7 +33,7 @@ export default function HandoffNotice() {
             <button
               onClick={confirmHandoff}
               className="flex-1 py-3 rounded-xl font-bold text-white"
-              style={{ backgroundColor: "var(--color-accent)" }}
+              style={{ backgroundColor: "var(--color-accent-fill)" }}
             >
               ログインする
             </button>
