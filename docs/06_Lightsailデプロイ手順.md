@@ -49,6 +49,18 @@ exit   # ログインし直して、docker を sudo なしで使えるように�
 
 ## 3. アプリを配置する
 
+**近道（sslip.io を使うとき）**: 2〜4 を 1 コマンドで行うスクリプトがあります。Docker の導入、スワップ 2GB の作成、`.env.prod` の生成（パスワードと `JWT_SECRET` はサーバー上で乱数から作り、画面には出しません）、ビルドと起動までを行い、何度実行しても安全です。
+
+```bash
+git clone https://github.com/rita1109/kiroween2026_HomeStock.git
+cd kiroween2026_HomeStock
+bash deploy/bootstrap-lightsail.sh <静的IP>
+# 証明書が取れないときは、HTTP だけで動かす:
+#   SCHEME=http bash deploy/bootstrap-lightsail.sh <静的IP>
+```
+
+自分のドメインを使うときや、手で確かめながら進めたいときは、以下の手順で行います。
+
 ```bash
 ssh ubuntu@<静的IP>
 git clone https://github.com/rita1109/kiroween2026_HomeStock.git
@@ -62,8 +74,8 @@ nano .env.prod
 
 | 変数 | 内容 |
 |---|---|
-| `POSTGRES_PASSWORD` | `openssl rand -base64 24` で生成 |
-| `JWT_SECRET` | `openssl rand -base64 48` で生成（32文字以上でないと起動しません） |
+| `POSTGRES_PASSWORD` | `openssl rand -hex 24` で生成（`-base64` は `/` や `+` が混ざり、DB の接続URLを壊すことがあるので使わない） |
+| `JWT_SECRET` | `openssl rand -hex 32` で生成（32文字以上でないと起動しません） |
 | `HOME_HOST` / `DISASTER_HOST` | ドメイン名だけ（`https://` は付けない） |
 | `HOME_URL` / `DISASTER_URL` | `https://` 付きの公開URL |
 
@@ -121,6 +133,6 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T db \
 | 項目 | 状況 |
 |---|---|
 | DBの自動バックアップ | 手動の `pg_dump` かスナップショットのみ |
-| スキーマのマイグレーション | 未対応（空のDBへの初期化のみ） |
+| スキーマのマイグレーション | 対応済み（`backend/src/db/migrations/`。起動時に自動で適用。適用前のバックアップは手動） |
 | 監視・アラート | 未対応（`docker compose ps` と `logs` で確認） |
 | JWT の保存場所 | localStorage のまま（XSS 対策は今後） |
