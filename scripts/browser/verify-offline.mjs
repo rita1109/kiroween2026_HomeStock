@@ -11,6 +11,13 @@ const browser = await launch();
 
 /** 画面の本文（バナー・ヘッダー・ナビを除く）の文字 */
 const mainText = (page) => page.locator("main").innerText();
+// Kiro chooses among equivalent lines on each fetch. Compare the inventory and progress shown underneath.
+async function stockText(page, path) {
+  if (path === "/disaster/sufficiency" || path === "/disaster/checklist") {
+    await page.getByRole("main").getByRole("button", { name: "閉じる", exact: true }).first().click();
+  }
+  return mainText(page);
+}
 const swKeys = (page) => page.evaluate(async () => (await caches.keys()).sort());
 const apiCachePaths = (page) =>
   page.evaluate(async () => {
@@ -50,7 +57,7 @@ try {
     await page.goto(`${DISASTER}${path}`);
     await page.locator("main h1, main h2").first().waitFor({ timeout: 15000 });
     await page.waitForTimeout(800); // API の応答が保存されるのを待つ
-    onlineText[path] = await mainText(page);
+    onlineText[path] = await stockText(page, path);
   }
   const names = await swKeys(page);
   check("画面の枠と API 用の 2 つのキャッシュができる", names.includes("homestock-shell-v1") && names.includes("homestock-api-v1"), names.join(","));
@@ -69,7 +76,7 @@ try {
     await page.goto(`${DISASTER}${path}`);
     await page.locator("main h1, main h2").first().waitFor({ timeout: 15000 });
     await page.waitForTimeout(500);
-    const text = await mainText(page);
+    const text = await stockText(page, path);
     // 食い違ったときに、どの行が違うかが分かるよう、違う行だけを出す
     const onlineLines = onlineText[path].split("\n");
     const offlineLines = text.split("\n");

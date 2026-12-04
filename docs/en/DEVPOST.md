@@ -1,10 +1,27 @@
-# Devpost submission draft: HomeStock / HomeStock Disaster
+# HomeStock · Kiroween 2026 submission
 
-Draft of the Devpost text fields. Every line marked `[CONFIRM: ...]` could not be verified from the repository. The owner should fill it in or delete it before submitting. Nothing marked that way should be submitted as is.
+## Devpost form
 
-Sources used: `README.md`, `docs/00_全体設計書.md`, `docs/operations/2026-12.md`, `apps/*/config.json`, `backend/package.json`, `frontend/package.json`, `.kiro/` (specs, hooks, steering, `hooks.log`), `scripts/`.
+**Category** — Skeleton Crew. Select any optional bonus only if the entrant meets its requirements.
 
----
+**Tagline** — Know what to eat first and how long emergency supplies will last. Two household apps share one configurable inventory template.
+
+**Project story** — A loaf of bread expires tomorrow. A family of four needs a week of emergency supplies. Both problems start with the same inventory, but the decisions are different. HomeStock helps a family use food in time, share a shopping list and understand spending. HomeStock Disaster turns quantities into days of coverage, identifies the first supply to run out and keeps a go-bag checklist available offline after the first visit.
+
+**How we used Kiro** — We built both apps in the Kiro IDE. The disaster-stock spec established a common unit for each category so that a bottle count can be converted into days of drinking water. When switching apps once opened the wrong household, we added a steering rule requiring both user ID and app ID in every household lookup. A save hook checks that both configs declare the same feature keys. Seven specs, eleven hooks and the steering document are in the repository.
+
+**Built with** — TypeScript, React, Vite, Express, PostgreSQL, Socket.io, Tesseract.js, Service Workers, Caddy and AWS Lightsail.
+
+| Form field | Value |
+|---|---|
+| Working applications | [HomeStock](https://home.54-79-28-109.sslip.io/login) and [HomeStock Disaster](https://bousai.54-79-28-109.sslip.io/login) |
+| Source | [Public repository](https://github.com/rita1109/kiroween2026_HomeStock), MIT license |
+| Demo video | Upload the [approved 2:59 MP4](video/HomeStock-Kiroween.mp4) to public YouTube and paste its watch URL. [English captions](video/HomeStock-Kiroween.en.srt) |
+| Private testing instructions | Use the two judge emails in the testing section below. Enter their actual password in the private form field. |
+
+**Judge walkthrough** — Sign in as Judge One. Open Shopping to see the shared list, then open Spending. Tap Switch to enter the disaster app. Open Stock sufficiency to compare coverage against the four-person, seven-day goal. Open the go-bag checklist. For the approval flow, use Judge Two in a separate browser profile.
+
+[Official rules and optional prize requirements](https://kiroween.devpost.com/rules)
 
 ## Project name
 
@@ -180,7 +197,7 @@ All of these are recorded in `docs/operations/2026-12.md`.
 - **The accessibility audit found problems we had assumed were fine.** The design document said contrast was checked. When we ran axe-core over every screen in both apps, three themes (99 screens), 60 of the 99 failed, almost all on color contrast. White text on the orange accent was 2.8:1 against a required 4.5:1. The accent color is also used for text on dark backgrounds, so one color could not satisfy both. We added a separate fill color for buttons and changed 19 files. After the fix all 99 screens pass the automated check, in Japanese and again in English (99 and 99). Automated checks find only part of the problems. Keyboard-only use, screen reader behavior and tab order were not checked.
 - **The "Switch app" button asked for a confirmation on the first visit.** The browser check for the English interface moved from one app to the other and landed on a confirmation dialog, not inside the app. The dialog is a guard against login CSRF (someone else's link logging you into their account), and it was shown even when the browser had no login at all, where there is nothing to overwrite. Each app has its own domain, so a first visit always has an empty login. We now confirm only when a different user is already logged in. The language chosen in one app is also carried over in the URL, because the two domains do not share local storage.
 - **A layout bug that only showed on a phone.** With a long item name, the quantity and the delete button were pushed off the screen at 375 and 390 px, and could not be used. There was no horizontal scrollbar, so it was easy to miss by eye. The fix was `min-w-0` on the flex child so `truncate` can work. We extended the responsive check to count controls that lie outside the screen.
-- **Idempotency keys stored failures.** The first version recorded every response, including 400 and 500. After a user fixed the input and resent with the same key, the old error was returned. It now records only successful responses. A remaining limit: two requests with the same key arriving at the same moment both go through, because the check and the record are not one step.
+- **Idempotency keys stored failures.** The first version recorded every response, including 400 and 500. After a user fixed the input and resent with the same key, the old error was returned. It now records only successful responses. The current backend scopes each key by household, user and operation. A transaction commits the write and its replay record together. Eight simultaneous submissions in a local regression check created one item.
 - **Email case sensitivity.** On a phone, the first letter is often capitalized, so the same person registered as a different email and could not log in. Emails are now stored in lower case and compared with `lower()`, and accounts created earlier with capitals still work. A simultaneous double registration, which used to return 500, now returns 409.
 - **Shared accounts exposed a household mix-up.** The household lookup used to be "the user's first household". With one account in both apps, the home household appeared in the disaster app. We added `households.app_id`, routed every lookup through one function, and checked the existing development data after taking a `pg_dump` backup first.
 - **The time zone changed which month a purchase belonged to.** The server runs in UTC, so a purchase on the morning of the first day of a month in Japan counted as the previous month. "This month" is now decided in the app's time zone (`APP_TIMEZONE`, default `Asia/Tokyo`).
@@ -192,10 +209,10 @@ All of these are recorded in `docs/operations/2026-12.md`.
 ## What we verified, and honest limitations
 
 ### What was verified (from the operations log)
-- Backend unit tests: 76 at the last record. Script tests and hook tests run separately.
+- Backend unit tests: 87 passed in the December 5 local recheck. Script tests and hook tests run separately.
 - API check scripts against a running backend, for both apps: stock sufficiency and checklist (34 checks), expenses (32), deal links (28), purchase approval (35), shared accounts and app switching (27), and a hardening script for validation, idempotency and authorization (66).
 - Browser checks in headless Chromium (Playwright, in a container) against the production layout: offline behavior (28 checks), OCR flow (23), the accessibility audit (99 screens pass after fixes), and the responsive check (2 apps x 4 widths).
-- `npm audit` reports 0 vulnerabilities for the backend and frontend dependencies.
+- December 5 local npm audit: frontend and backend production dependencies reported zero findings. After updating tsx, the rebuilt backend also reported zero findings with development dependencies included. Production builds resolve dependencies again.
 - Production layout (Caddy, two backends, one database) was started and checked locally, and both apps respond on the public server.
 
 ### Limitations
@@ -221,7 +238,7 @@ All of these are recorded in `docs/operations/2026-12.md`.
 | HomeStock (home) | https://home.54-79-28-109.sslip.io |
 | HomeStock Disaster | https://bousai.54-79-28-109.sslip.io |
 
-**Test accounts** (the same two accounts work in both apps; the password is in the private "testing instructions" field of the Devpost submission form, which only the judges and organizers can see, and is not stored in this public repository):
+**Test accounts** (the same two accounts work in both apps; enter the password in the private "testing instructions" field of the Devpost submission form, which only the judges and organizers can see, and is not stored in this public repository):
 
 | | Email |
 |---|---|
@@ -313,7 +330,7 @@ node --test scripts/hooks/*.test.mjs
 - helmet 8.0.0
 - cors 2.8.5
 - express-rate-limit 7.5.0
-- tsx 4.19.2 (development and tests)
+- tsx 4.23.15 (development and tests)
 
 **Infrastructure:** PostgreSQL 16, Caddy 2 (HTTPS, reverse proxy, static files), Podman and Docker Compose, AWS Lightsail, Let's Encrypt, sslip.io
 

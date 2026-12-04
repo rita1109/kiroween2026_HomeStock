@@ -4,6 +4,15 @@
 
 「在庫管理」を抽象化したテンプレートから、目的の異なる2つのアプリを派生させるプロジェクトです。
 
+## 提出・審査・運用の入口
+
+| 目的 | 参照先 |
+|---|---|
+| 実際に試す | [家庭用ログイン](https://home.54-79-28-109.sslip.io/login)・[防災用ログイン](https://bousai.54-79-28-109.sslip.io/login) |
+| 提出する | [Devpost用英文・審査手順](docs/en/DEVPOST.md)・[確定動画（2分59秒）](docs/en/video/HomeStock-Kiroween.mp4)・[英語字幕](docs/en/video/HomeStock-Kiroween.en.srt) |
+| 設計とKiroの使い方を見る | [構成図](docs/07_アーキテクチャ図.md)・[Specs](.kiro/specs/)・[Hooks](.kiro/hooks/)・[Steering](.kiro/steering/) |
+| Lightsailを更新する | [デプロイ・更新手順](docs/06_Lightsailデプロイ手順.md)・[ブラウザー検証](scripts/browser/README.md) |
+
 ## 2つのアプリ
 
 アプリ1つ分の中身は、それぞれ `apps/` の下の独立したフォルダにあります。

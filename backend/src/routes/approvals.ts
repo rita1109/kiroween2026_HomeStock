@@ -4,7 +4,7 @@ import pool from "../config/database.js";
 import { localizedConfig } from "../config/app-config.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
-import { idempotency } from "../middleware/idempotency.js";
+import { createOnce } from "../middleware/idempotency.js";
 import { requireFeature } from "../middleware/feature.js";
 import { fail, asyncHandler } from "../lib/errors.js";
 import { decisionFailure, validateApprovalRequest, validateComment } from "../lib/approval.js";
@@ -32,9 +32,9 @@ function emit(req: Request, event: string, payload: Record<string, unknown> = {}
 }
 
 /** 一覧と、自分が判断できる件数（GET と、変更系 API の応答で共通） */
-async function listPayload(householdId: string, userId: string) {
+async function listPayload(householdId: string, userId: string, db: Pick<typeof pool, "query"> = pool) {
   const [requests, members] = await Promise.all([
-    pool.query(
+    db.query(
       `SELECT r.id, r.item_name, r.amount, r.reason, r.status, r.review_comment, r.reviewed_at, r.created_at,
               r.requested_by, ru.name AS requested_by_name,
               r.reviewed_by, vu.name AS reviewed_by_name
@@ -46,7 +46,7 @@ async function listPayload(householdId: string, userId: string) {
        LIMIT $2`,
       [householdId, LIST_LIMIT]
     ),
-    pool.query("SELECT COUNT(*) AS others FROM household_members WHERE household_id = $1 AND user_id <> $2", [householdId, userId]),
+    db.query("SELECT COUNT(*) AS others FROM household_members WHERE household_id = $1 AND user_id <> $2", [householdId, userId]),
   ]);
   const items = requests.rows;
   const pendingForMe = items.filter((r) => r.status === "pending" && r.requested_by !== userId).length;
@@ -75,16 +75,13 @@ router.get(
 
 router.post(
   "/",
-  idempotency(),
   asyncHandler(async (req, res) => {
-    const parsed = validateApprovalRequest(req.body);
-    if (!parsed.ok) fail("VALIDATION_ERROR", parsed.message, { field: parsed.field });
-    const { itemName, amount, reason } = parsed.value;
+    await createOnce(req, res, "approvals.create", async (client) => {
+      const parsed = validateApprovalRequest(req.body);
+      if (!parsed.ok) fail("VALIDATION_ERROR", parsed.message, { field: parsed.field });
+      const { itemName, amount, reason } = parsed.value;
 
-    // 申請と、ほかのメンバーへの通知は、同じトランザクションで行う
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
+      // 申請と、ほかのメンバーへの通知は、同じトランザクションで行う
       const requester = await client.query("SELECT name FROM users WHERE id = $1", [req.userId]);
       await client.query(
         `INSERT INTO purchase_requests (household_id, requested_by, item_name, amount, reason)
@@ -105,16 +102,8 @@ router.post(
           req.userId,
         ]
       );
-      await client.query("COMMIT");
-    } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
-
-    emit(req, "approval:created", { by: req.userId });
-    res.status(201).json({ success: true, data: await listPayload(req.householdId!, req.userId!) });
+      return listPayload(req.householdId!, req.userId!, client);
+    }, () => emit(req, "approval:created", { by: req.userId }));
   })
 );
 

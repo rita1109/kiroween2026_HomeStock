@@ -8,6 +8,12 @@ This project abstracts "inventory management" into one template and derives two 
 
 > The apps have an **English / Japanese interface**. A switch is on the login, register and settings screens. Screens, Kiro's lines, notifications and error messages follow the chosen language. The `config.json` files stay in Japanese; their English texts are in `messages.en.json` next to them.
 
+## Submission and operations
+
+- [Try HomeStock](https://home.54-79-28-109.sslip.io/login) or [HomeStock Disaster](https://bousai.54-79-28-109.sslip.io/login).
+- [Devpost text and judge instructions](docs/en/DEVPOST.md) · [Final demo video](docs/en/video/HomeStock-Kiroween.mp4) · [English captions](docs/en/video/HomeStock-Kiroween.en.srt)
+- [Architecture](docs/en/architecture.md) · [Kiro specs, hooks and steering](.kiro/) · [Lightsail deployment and updates](docs/en/deployment-lightsail.md)
+
 ## The two apps
 
 Each app lives in its own folder under `apps/`.

@@ -4,7 +4,7 @@ import pool from "../config/database.js";
 import { localizedConfig } from "../config/app-config.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
-import { idempotency } from "../middleware/idempotency.js";
+import { createOnce } from "../middleware/idempotency.js";
 import { requireFeature } from "../middleware/feature.js";
 import { fail, asyncHandler } from "../lib/errors.js";
 import { normalizeDealUrl } from "../lib/deal-url.js";
@@ -27,8 +27,8 @@ const ICON_MAX_CHARS = 4;
 const DEFAULT_ICON = "🛒";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function listSites(householdId: string) {
-  const result = await pool.query(
+async function listSites(householdId: string, db: Pick<typeof pool, "query"> = pool) {
+  const result = await db.query(
     `SELECT id, name, url, icon, created_at
      FROM deal_sites
      WHERE household_id = $1
@@ -71,33 +71,34 @@ router.get(
 
 router.post(
   "/",
-  idempotency(),
   asyncHandler(async (req, res) => {
-    const name = validName(req.body?.name);
-    const url = normalizeDealUrl(req.body?.url);
-    if (!url) {
-      fail("VALIDATION_ERROR", "URL は http:// か https:// で始まる正しい形式で入力してください（500文字まで）", { field: "url" });
-    }
-    const icon = validIcon(req.body?.icon);
+    await createOnce(req, res, "deals.create", async (client) => {
+      const name = validName(req.body?.name);
+      const url = normalizeDealUrl(req.body?.url);
+      if (!url) {
+        fail("VALIDATION_ERROR", "URL は http:// か https:// で始まる正しい形式で入力してください（500文字まで）", { field: "url" });
+      }
+      const icon = validIcon(req.body?.icon);
 
-    const duplicate = await pool.query("SELECT id FROM deal_sites WHERE household_id = $1 AND url = $2", [req.householdId, url]);
-    if (duplicate.rowCount && duplicate.rowCount > 0) {
-      fail("CONFLICT", "この URL はすでに登録されています");
-    }
+      const duplicate = await client.query("SELECT id FROM deal_sites WHERE household_id = $1 AND url = $2", [req.householdId, url]);
+      if (duplicate.rowCount && duplicate.rowCount > 0) {
+        fail("CONFLICT", "この URL はすでに登録されています");
+      }
 
-    // 件数の確認と追加を 1 つの文で行う（同時に追加されても、上限を超えない）
-    const inserted = await pool.query(
-      `INSERT INTO deal_sites (household_id, name, url, icon)
-       SELECT $1, $2, $3, $4
-       WHERE (SELECT COUNT(*) FROM deal_sites WHERE household_id = $1) < $5
-       RETURNING id`,
-      [req.householdId, name, url, icon, MAX_SITES]
-    );
-    if (inserted.rowCount === 0) {
-      fail("VALIDATION_ERROR", `登録できるサイトは${MAX_SITES}件までです。使わないものを削除してください`);
-    }
+      // 件数の確認と追加を 1 つの文で行う（同時に追加されても、上限を超えない）
+      const inserted = await client.query(
+        `INSERT INTO deal_sites (household_id, name, url, icon)
+         SELECT $1, $2, $3, $4
+         WHERE (SELECT COUNT(*) FROM deal_sites WHERE household_id = $1) < $5
+         RETURNING id`,
+        [req.householdId, name, url, icon, MAX_SITES]
+      );
+      if (inserted.rowCount === 0) {
+        fail("VALIDATION_ERROR", `登録できるサイトは${MAX_SITES}件までです。使わないものを削除してください`);
+      }
 
-    res.status(201).json({ success: true, data: await listSites(req.householdId!) });
+      return listSites(req.householdId!, client);
+    });
   })
 );
 

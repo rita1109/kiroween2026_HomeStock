@@ -4,7 +4,7 @@ import pool from "../config/database.js";
 import { appConfig } from "../config/app-config.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
-import { idempotency } from "../middleware/idempotency.js";
+import { createOnce } from "../middleware/idempotency.js";
 import { requireFeature } from "../middleware/feature.js";
 import { fail, asyncHandler } from "../lib/errors.js";
 import { calculateSufficiency } from "../lib/sufficiency.js";
@@ -162,8 +162,8 @@ router.get(
 // ── 避難袋チェックリスト ───────────────────────────────
 
 /** 一覧と達成率（GET と、変更系 API の応答で共通） */
-async function checklistPayload(householdId: string) {
-  const result = await pool.query(
+async function checklistPayload(householdId: string, db: Pick<typeof pool, "query"> = pool) {
+  const result = await db.query(
     `SELECT id, name, is_checked, sort_order
      FROM evacuation_checklist
      WHERE household_id = $1
@@ -209,17 +209,17 @@ router.get(
 router.post(
   "/checklist",
   requireFeature("checklist"),
-  idempotency(),
   asyncHandler(async (req, res) => {
-    const name = validateName(req.body?.name);
     await ensureSettings(req.householdId!);
-    await pool.query(
-      `INSERT INTO evacuation_checklist (household_id, name, sort_order)
-       VALUES ($1, $2, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM evacuation_checklist WHERE household_id = $1))`,
-      [req.householdId, name]
-    );
-    emit(req, "disaster:checklist");
-    res.status(201).json({ success: true, data: await checklistPayload(req.householdId!) });
+    await createOnce(req, res, "disaster.create", async (client) => {
+      const name = validateName(req.body?.name);
+      await client.query(
+        `INSERT INTO evacuation_checklist (household_id, name, sort_order)
+         VALUES ($1, $2, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM evacuation_checklist WHERE household_id = $1))`,
+        [req.householdId, name]
+      );
+      return checklistPayload(req.householdId!, client);
+    }, () => emit(req, "disaster:checklist"));
   })
 );
 

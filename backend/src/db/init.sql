@@ -187,7 +187,8 @@ CREATE TABLE idempotency_keys (
   status_code INT NOT NULL,
   response_body TEXT NOT NULL,
   created_at TIMESTAMP DEFAULT NOW(),
-  PRIMARY KEY (key, household_id)
+  scope TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (key, household_id, scope)
 );
 
 -- shopping_items（買い物メモ）

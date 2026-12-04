@@ -1,0 +1,232 @@
+1
+00:00:00,420 --> 00:00:03,201
+What should we use before it expires?
+
+2
+00:00:03,201 --> 00:00:05,981
+HomeStock helps plan today's meals and
+shopping.
+
+3
+00:00:05,981 --> 00:00:10,748
+If the power goes out, how many days will
+our supplies last?
+
+4
+00:00:10,748 --> 00:00:12,337
+HomeStock Disaster answers that.
+
+5
+00:00:13,340 --> 00:00:15,693
+One codebase powers both apps.
+
+6
+00:00:15,693 --> 00:00:20,868
+Each config defines categories, alert
+thresholds, features, and what Kiro says.
+
+7
+00:00:21,860 --> 00:00:25,293
+At home, Kiro spots the bread that
+expires tomorrow.
+
+8
+00:00:25,293 --> 00:00:27,200
+Milk still has two days.
+
+9
+00:00:27,200 --> 00:00:31,778
+Before anyone goes shopping, the family
+can see what to use first.
+
+10
+00:00:32,780 --> 00:00:37,326
+Alex adds eggs to the shared shopping
+list, with a note to buy free-range if
+
+11
+00:00:37,326 --> 00:00:38,538
+they are on sale.
+
+12
+00:00:38,538 --> 00:00:40,053
+Whoever shops can see it.
+
+13
+00:00:41,060 --> 00:00:43,204
+Let's add two packs of cherry tomatoes.
+
+14
+00:00:43,204 --> 00:00:47,798
+We enter the expiry date and a unit price
+of two hundred and forty yen.
+
+15
+00:00:48,820 --> 00:00:53,415
+Save the item, and both packs appear in
+the family's inventory with two days
+
+16
+00:00:53,415 --> 00:00:53,743
+left.
+
+17
+00:00:54,740 --> 00:00:58,807
+That purchase adds four hundred and
+eighty yen to this month's spending.
+
+18
+00:00:58,807 --> 00:01:01,179
+Furniture accounts for most of the total.
+
+19
+00:01:01,179 --> 00:01:04,568
+Using up the tomatoes later leaves the
+purchase history intact.
+
+20
+00:01:05,580 --> 00:01:07,343
+The washing machine has broken.
+
+21
+00:01:07,343 --> 00:01:10,164
+Alex requests eighty thousand yen for a
+replacement.
+
+22
+00:01:10,164 --> 00:01:14,748
+Sam can see the reason and approve the
+purchase from a separate account.
+
+23
+00:01:15,740 --> 00:01:20,093
+Alex gets the decision in Alerts,
+alongside the reminders about the
+
+24
+00:01:20,093 --> 00:01:20,489
+tomatoes.
+
+25
+00:01:21,500 --> 00:01:22,388
+Tap Switch.
+
+26
+00:01:22,388 --> 00:01:26,384
+A single-use code carries the login to
+HomeStock Disaster.
+
+27
+00:01:26,384 --> 00:01:31,267
+The family sees its emergency stockpile,
+separate from its everyday groceries.
+
+28
+00:01:32,260 --> 00:01:34,420
+HomeStock warns three days before expiry.
+
+29
+00:01:34,420 --> 00:01:36,939
+The disaster app gives us a week.
+
+30
+00:01:36,939 --> 00:01:41,258
+With six days left, we can eat this
+mackerel and replace it.
+
+31
+00:01:42,260 --> 00:01:45,185
+Our goal is seven days for four people.
+
+32
+00:01:45,185 --> 00:01:47,014
+Water covers nearly four days.
+
+33
+00:01:47,014 --> 00:01:51,767
+Hygiene supplies last just one day, so
+that's where the family should restock
+
+34
+00:01:51,767 --> 00:01:52,133
+first.
+
+35
+00:01:53,140 --> 00:01:55,090
+The go-bag has its own checklist.
+
+36
+00:01:55,090 --> 00:01:58,989
+Pack the whistle and the count moves from
+four items to five.
+
+37
+00:01:58,989 --> 00:02:00,288
+Three more to go.
+
+38
+00:02:01,300 --> 00:02:03,763
+Now we disconnect the browser and reload.
+
+39
+00:02:03,763 --> 00:02:05,522
+The last inventory still opens.
+
+40
+00:02:05,522 --> 00:02:10,448
+The banner tells the family that the
+saved copy is available to read offline.
+
+41
+00:02:11,460 --> 00:02:14,491
+Kiro helped us work through the units
+before implementation.
+
+42
+00:02:14,491 --> 00:02:19,207
+A count of water bottles only means
+something if we know the bottle size.
+
+43
+00:02:19,207 --> 00:02:21,228
+The spec makes that unit explicit.
+
+44
+00:02:22,220 --> 00:02:24,841
+Steering keeps app differences in
+configuration.
+
+45
+00:02:24,841 --> 00:02:29,208
+A save hook checks both configs for
+matching feature keys.
+
+46
+00:02:29,208 --> 00:02:32,266
+An automated accessibility audit caught
+contrast issues.
+
+47
+00:02:32,266 --> 00:02:36,197
+After the fixes, all ninety-nine screens
+passed the audit.
+
+48
+00:02:37,220 --> 00:02:39,751
+Switching apps once showed the wrong
+household.
+
+49
+00:02:39,751 --> 00:02:44,813
+Our steering rule now requires both user
+and app IDs for every household lookup.
+
+50
+00:02:45,820 --> 00:02:49,232
+Start in HomeStock, then switch to the
+disaster stockpile.
+
+51
+00:02:49,232 --> 00:02:52,643
+Both demos and the shared source are
+available here.

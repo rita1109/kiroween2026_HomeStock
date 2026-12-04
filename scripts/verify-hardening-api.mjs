@@ -151,6 +151,21 @@ async function main() {
   check("失敗した応答は記録されない。同じキーでも、入力を直せば通る", first.status === 400 && second.status === 201, `${first.status} → ${second.status}`);
   const third = await call("POST", "/api/items", { token, headers: { "Idempotency-Key": key }, body: { name: "別の名前" } });
   check("成功した応答は、同じキーなら同じ応答を返す（二重登録しない）", third.status === 201 && third.data.id === second.data.id, `${third.status} ${third.data?.id === second.data?.id}`);
+  const headers = { "Idempotency-Key": key + "-parallel" };
+  const name = "Concurrent registration " + stamp;
+  const sends = await Promise.all(Array.from({ length: 8 }, () =>
+    call("POST", "/api/items", { token, headers, body: { name, quantity: 1 } })
+  ));
+  const inventory = (await call("GET", "/api/items", { token })).data;
+  check("同時送信でも同じ登録結果を返し、在庫は1件だけ増える",
+    sends.every(r => r.status === 201 && r.data.id === sends[0].data.id) &&
+    inventory.filter(item => item.name === name).length === 1);
+  if (config.features.dealLinks) {
+    const url = "https://example.com/" + stamp;
+    const deal = await call("POST", "/api/deals", { token, headers, body: { name, url } });
+    check("別の登録操作では同じキーでも独立して処理する",
+      deal.status === 201 && deal.data?.items?.some(site => site.url === url));
+  }
   const longKey = await call("POST", "/api/items", { token, headers: { "Idempotency-Key": "k".repeat(100) }, body: { name: "長いキー" } });
   check("長すぎる冪等性キーは無視して、通常どおり登録する", longKey.status === 201, String(longKey.status));
 

@@ -2,7 +2,7 @@ import { Router } from "express";
 import pool from "../config/database.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
-import { idempotency } from "../middleware/idempotency.js";
+import { createOnce } from "../middleware/idempotency.js";
 import { fail, asyncHandler } from "../lib/errors.js";
 import { appConfig } from "../config/app-config.js";
 import { dateInTimeZone, validDate } from "../lib/month.js";
@@ -23,10 +23,10 @@ router.param("id", requireUuidParam);
  * カテゴリが、自分の世帯のものかを確かめる（他の世帯のカテゴリ ID を指定されても、結び付けない）。
  * 未指定・null・空は null。UUID でない・自分の世帯にないカテゴリは 400。
  */
-async function ownedCategoryId(value: unknown, householdId: string): Promise<string | null> {
+async function ownedCategoryId(value: unknown, householdId: string, db: Pick<typeof pool, "query"> = pool): Promise<string | null> {
   if (value === undefined || value === null || value === "") return null;
   if (!isUuid(value)) fail("VALIDATION_ERROR", "カテゴリが正しくありません", { field: "category_id" });
-  const found = await pool.query("SELECT id FROM categories WHERE id = $1 AND household_id = $2", [value, householdId]);
+  const found = await db.query("SELECT id FROM categories WHERE id = $1 AND household_id = $2", [value, householdId]);
   if (found.rowCount === 0) fail("VALIDATION_ERROR", "カテゴリが正しくありません", { field: "category_id" });
   return value;
 }
@@ -80,36 +80,33 @@ router.get("/", asyncHandler(async (req, res) => {
 }));
 
 // POST /api/items - create item (with idempotency support)
-router.post("/", idempotency(), asyncHandler(async (req, res) => {
-  const { name: rawName, category_id: rawCategoryId, quantity, expiry_date: rawExpiry, price, memo: rawMemo, image_url: rawImageUrl, purchased_at } =
-    req.body ?? {};
+router.post("/", asyncHandler(async (req, res) => {
+  await createOnce(req, res, "items.create", async (client) => {
+    const { name: rawName, category_id: rawCategoryId, quantity, expiry_date: rawExpiry, price, memo: rawMemo, image_url: rawImageUrl, purchased_at } =
+      req.body ?? {};
 
-  const name = requireText(rawName, "アイテム名", 255, "name");
-  if (quantity !== undefined) requireInt(quantity, "数量", 0, MAX_QUANTITY, "quantity");
-  const expiry_date = optionalDate(rawExpiry, "消費期限", "expiry_date");
-  const memo = optionalText(rawMemo, "メモ", 2000, "memo");
-  const image_url = optionalText(rawImageUrl, "画像URL", 500, "image_url");
-  const category_id = await ownedCategoryId(rawCategoryId, req.householdId!);
+    const name = requireText(rawName, "アイテム名", 255, "name");
+    if (quantity !== undefined) requireInt(quantity, "数量", 0, MAX_QUANTITY, "quantity");
+    const expiry_date = optionalDate(rawExpiry, "消費期限", "expiry_date");
+    const memo = optionalText(rawMemo, "メモ", 2000, "memo");
+    const image_url = optionalText(rawImageUrl, "画像URL", 500, "image_url");
+    const category_id = await ownedCategoryId(rawCategoryId, req.householdId!, client);
 
-  // 金額は「単価」（円）。出費の集計に使うので、不正な値は受け付けない
-  if (price !== undefined && price !== null) {
-    if (typeof price !== "number" || !Number.isInteger(price) || price < 0 || price > MAX_UNIT_PRICE) {
-      fail("VALIDATION_ERROR", `金額は0〜${MAX_UNIT_PRICE.toLocaleString("ja-JP")}の整数（円）で指定してください`, { field: "price" });
+    // 金額は「単価」（円）。出費の集計に使うので、不正な値は受け付けない
+    if (price !== undefined && price !== null) {
+      if (typeof price !== "number" || !Number.isInteger(price) || price < 0 || price > MAX_UNIT_PRICE) {
+        fail("VALIDATION_ERROR", `金額は0〜${MAX_UNIT_PRICE.toLocaleString("ja-JP")}の整数（円）で指定してください`, { field: "price" });
+      }
     }
-  }
-  if (purchased_at !== undefined && purchased_at !== null && !validDate(purchased_at, dateInTimeZone(new Date()))) {
-    fail("VALIDATION_ERROR", "購入日は今日以前の YYYY-MM-DD で指定してください", { field: "purchased_at" });
-  }
-  const recordsPurchase = appConfig.features.costTracking;
-  if (recordsPurchase && (purchaseAmount(price, quantity ?? 0) ?? 0) > MAX_TOTAL_AMOUNT) {
-    fail("VALIDATION_ERROR", "金額（単価 × 数量）が大きすぎます", { field: "price" });
-  }
+    if (purchased_at !== undefined && purchased_at !== null && !validDate(purchased_at, dateInTimeZone(new Date()))) {
+      fail("VALIDATION_ERROR", "購入日は今日以前の YYYY-MM-DD で指定してください", { field: "purchased_at" });
+    }
+    const recordsPurchase = appConfig.features.costTracking;
+    if (recordsPurchase && (purchaseAmount(price, quantity ?? 0) ?? 0) > MAX_TOTAL_AMOUNT) {
+      fail("VALIDATION_ERROR", "金額（単価 × 数量）が大きすぎます", { field: "price" });
+    }
 
-  // アイテムの登録と購入履歴の記録は、同じトランザクションで行う（片方だけ残らないように）
-  const client = await pool.connect();
-  let item;
-  try {
-    await client.query("BEGIN");
+    // アイテムの登録と購入履歴の記録は、同じトランザクションで行う（片方だけ残らないように）
     const result = await client.query(
       `INSERT INTO items (household_id, category_id, name, quantity, expiry_date, price, memo, image_url, created_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -126,7 +123,7 @@ router.post("/", idempotency(), asyncHandler(async (req, res) => {
         req.userId,
       ]
     );
-    item = result.rows[0];
+    const item = result.rows[0];
 
     // 出費の機能が有効なアプリだけ、登録時点の購入として記録する（金額が無い・0 のときは記録されない）
     if (recordsPurchase) {
@@ -148,21 +145,8 @@ router.post("/", idempotency(), asyncHandler(async (req, res) => {
         purchasedAt: purchased_at ?? undefined,
       });
     }
-    await client.query("COMMIT");
-  } catch (err) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw err;
-  } finally {
-    client.release();
-  }
-
-  // Emit socket event if io is available
-  const io = req.app.get("io");
-  if (io) {
-    io.to(req.householdId!).emit("item:created", item);
-  }
-
-  res.status(201).json({ success: true, data: item });
+    return item;
+  }, (item) => req.app.get("io")?.to(req.householdId!).emit("item:created", item));
 }));
 
 // PUT /api/items/:id - update item

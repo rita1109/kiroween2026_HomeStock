@@ -1,84 +1,59 @@
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
+import type { PoolClient } from "pg";
 import pool from "../config/database.js";
+import { fail } from "../lib/errors.js";
 
-/**
- * 冪等性ミドルウェア（BudgetApp の idempotency.ts パターンを Express 向けに適用）
- *
- * リクエストヘッダに Idempotency-Key があれば:
- *   - 同じキーの処理済みレスポンスがDBにあれば、それを返して処理をスキップ
- *   - なければ通常処理し、レスポンスをDBに記録
- *
- * モバイル回線やPWAオフライン復帰時の二重送信を防ぐ。
- */
-export function idempotency() {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const key = req.headers["idempotency-key"];
-    // 列は VARCHAR(64)。長すぎるキーは、記録の保存で失敗するので、使わずに通常どおり処理する
-    if (!key || typeof key !== "string" || key.length > 64) {
-      next();
-      return;
-    }
-
-    const householdId = req.householdId;
-    if (!householdId) {
-      next();
-      return;
-    }
-
-    // 同じキーの前回レスポンスを検索
-    try {
-      const existing = await pool.query(
-        "SELECT status_code, response_body FROM idempotency_keys WHERE key = $1 AND household_id = $2",
-        [key, householdId]
+/** Commit the mutation and its replayable response together, before notifying clients. */
+export async function createOnce<T>(
+  req: Request,
+  res: Response,
+  operation: string,
+  create: (db: PoolClient) => Promise<T>,
+  afterCommit?: (data: T) => void
+): Promise<void> {
+  const header = req.get("Idempotency-Key");
+  const key = header && header.length <= 64 ? header : undefined;
+  const scope = JSON.stringify([req.userId, operation]);
+  const client = await pool.connect();
+  let data: T;
+  let replay = false;
+  try {
+    await client.query("BEGIN");
+    let cached;
+    if (key) {
+      const identity = JSON.stringify([req.householdId, scope, key]);
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [identity]);
+      const result = await client.query(
+        "SELECT scope, response_body FROM idempotency_keys WHERE key = $1 AND household_id = $2 AND scope IN ($3, '')",
+        [key, req.householdId, scope]
       );
-
-      if (existing.rows.length > 0) {
-        const { status_code, response_body } = existing.rows[0];
-        res.setHeader("Idempotent-Replay", "true");
-        res.status(status_code).json(JSON.parse(response_body));
-        return;
-      }
-    } catch (err) {
-      console.error("Idempotency lookup error:", err);
-      // 検索失敗時はフォールスルーして通常処理
+      cached = result.rows[0];
+      if (cached?.scope === "") fail("CONFLICT", "This request predates the update. Check the saved entry before retrying.");
     }
-
-    // 古い記録を片付ける（このテーブルは、書き込みのたびに増える。たまに、7 日より前のものを消す）
-    if (Math.random() < 0.01) {
-      pool
-        .query("DELETE FROM idempotency_keys WHERE created_at < NOW() - INTERVAL '7 days'")
-        .catch((err: unknown) => console.error("Idempotency cleanup error:", err));
-    }
-
-    // 元の res.json をラップして、レスポンスをDBに記録する
-    const originalJson = res.json.bind(res);
-    res.json = function (body: unknown) {
-      // 成功した応答だけを記録する。失敗（400 や 500）まで記録すると、入力を直して同じキーで送り直しても、
-      // 古いエラーが返り続ける（フォームは、1 回の入力の間、同じキーを使い回している）
-      if (res.statusCode < 400) {
-        // 記録を保存してから応答を返す。以前は、応答を先に返して記録を非同期に保存していたため、
-        // 通信が不安定なときの再送が、保存より先に届くと、記録がなく、二重に処理されることがあった
-        // （検証スクリプトでも、同じキーでの再送が、二重に作られるばらつきとして現れた）。
-        // 保存に失敗しても、応答は返す（冪等性が効かないだけで、処理そのものは成功している）
-        pool
-          .query(
-            `INSERT INTO idempotency_keys (key, household_id, status_code, response_body, created_at)
-             VALUES ($1, $2, $3, $4, NOW())
-             ON CONFLICT (key, household_id) DO NOTHING`,
-            [key, householdId, res.statusCode, JSON.stringify(body)]
-          )
-          .catch((err: unknown) => {
-            console.error("Idempotency save error:", err);
-          })
-          .finally(() => {
-            originalJson(body);
-          });
-        return res;
+    if (cached) {
+      data = JSON.parse(cached.response_body).data;
+      replay = true;
+    } else {
+      data = await create(client);
+      if (key) {
+        await client.query(
+          "INSERT INTO idempotency_keys (key, household_id, scope, status_code, response_body) VALUES ($1, $2, $3, 201, $4)",
+          [key, req.householdId, scope, JSON.stringify({ success: true, data })]
+        );
       }
-
-      return originalJson(body);
-    };
-
-    next();
-  };
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+  if (key && Math.random() < 0.01) {
+    pool.query("DELETE FROM idempotency_keys WHERE created_at < NOW() - INTERVAL '7 days'")
+      .catch((error: unknown) => console.error("Idempotency cleanup error:", error));
+  }
+  if (replay) res.setHeader("Idempotent-Replay", "true");
+  else afterCommit?.(data);
+  res.status(201).json({ success: true, data });
 }
