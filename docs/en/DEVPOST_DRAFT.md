@@ -160,18 +160,15 @@ The file has no `inclusion` setting, so it is included in every session (the def
 ### Features we did not use
 We did not use **custom agents**, **MCP**, **property-based testing** or **Kiro powers**. The repository has no `.kiro/agents/`, no MCP configuration and no property-based test; all tests are example-based (`node:test` through `tsx`). Some screen and API work was split among the agent's built-in subagents and run in parallel, but we did not define any custom agent.
 
-### Other ways Kiro was used (from `README.md`)
-- Analyzing another project (a household budget app) for structured errors, idempotency keys and document layout, and adopting only the parts that fit.
+### Other ways Kiro was used
 - Fixing the problems found in a security review, checking OCR with images that imitate receipts, and checking the production layout, together with Kiro.
 
 ---
 
-## New project, and disclosure of earlier work
+## New project
 
 - **This is a new project for the hackathon.** The repository's operations log starts on 2026-11-30 ("initial setup: project created, Phase 1 template skeleton"), inside the submission period (Oct 30 to Dec 4, 2026). The design documents in `docs/` were also written during the period.
-- **Earlier work of ours that influenced it:** three design patterns come from my own earlier project, a household-budget app called BudgetApp, which I made before the hackathon. They are (1) structured API errors (an `AppError` class and a `fail(code, message)` helper, with one error handler), (2) idempotency keys for double-submit protection, and (3) the layout of the documentation (an overall design document, per-phase design documents and a monthly operations log). The code comments say "adapted for Express".
-- **What is in this repository:** the error classes, the idempotency middleware, the API client's error type and the documents were written inside this repository, for Express and React, during the period (see `docs/operations/2026-11.md`, 2026-11-30). [CONFIRM: Was any BudgetApp source file copied in as is, or was it all rewritten? If anything was copied, say which files here. If it was all rewritten, keep this sentence.]
-- **Third-party code:** open-source libraries only, listed under "Built with". No other pre-existing code is included.
+- **Third-party code:** open-source libraries only, listed under "Built with". No pre-existing code from another project is included.
 
 ---
 

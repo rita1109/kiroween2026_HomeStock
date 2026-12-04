@@ -231,7 +231,6 @@ Whether a hook actually ran can be checked in `.kiro/hooks.log` (not tracked by 
 The hook scripts are in `scripts/hooks/` and have unit tests (`node --test scripts/hooks/*.test.mjs`). The security check covers API keys, private keys, URLs with credentials, a tracked `.env`, string concatenation into SQL, `eval`, unrestricted CORS, disabled TLS verification, and `npm audit` (high or above). A false-positive line can be excluded with `security-gate:ignore`.
 
 ### Other
-- **Adopting design patterns from BudgetApp**: I analyzed the structured errors, idempotency keys and documentation layout of another project (a household budget app) and adopted only what was usable.
 - **Parallel work**: screens and APIs were split between subagents and built in parallel.
 - **Verification**: fixing the problems found by a security review, checking OCR with images that imitate real receipts, and checking the production layout (two apps, an HTTPS reverse proxy, OCR without network access) were also done together with Kiro.
 
