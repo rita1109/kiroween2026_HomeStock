@@ -99,7 +99,7 @@ function checks(containers) {
   if (containers.has(FRONTEND)) {
     list.push({ name: "フロントエンドの型チェック", cmd: "podman", args: ["exec", "-w", "/app", FRONTEND, "npx", "tsc", "--noEmit", "-p", "tsconfig.json"] });
   }
-  list.push({ name: "フック用スクリプトのテスト", cmd: process.execPath, args: ["--test", "scripts/hooks/*.test.mjs"], cwd: root });
+  list.push({ name: "フック用スクリプトと Service Worker のルールのテスト", cmd: process.execPath, args: ["--test", "scripts/hooks/*.test.mjs", "scripts/tests/*.test.mjs"], cwd: root });
   return list;
 }
 

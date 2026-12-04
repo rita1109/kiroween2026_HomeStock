@@ -88,6 +88,8 @@ export interface AppConfig {
   categories: CategoryConfig[];
   alertRules: AlertRules;
   features: Features;
+  /** アプリ情報（manifest）に使う名前と色。ホーム画面に追加したときの見た目になる */
+  pwa: { shortName: string; themeColor: string; backgroundColor: string };
   /**
    * 同じアカウントで行き来できる、ほかのアプリの ID（apps/<ID>/）。
    * 名前・アイコンはそのアプリの config.json から読み、URL は環境変数 APP_URLS で渡す。

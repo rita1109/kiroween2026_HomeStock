@@ -16,6 +16,7 @@ import {
 } from "../api/auth";
 import { ApiError } from "../api/client";
 import { readHandoffCode, userIdFromToken } from "../lib/handoff";
+import { clearOfflineData } from "../lib/offline";
 
 /**
  * 別のアプリから移ってきたときの、引き換え。
@@ -72,6 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [handoffError, setHandoffError] = useState("");
 
   const acceptAuth = useCallback((response: AuthResponse) => {
+    // 別のアカウントのデータが、オフライン用に残らないようにする
+    void clearOfflineData();
     localStorage.setItem("token", response.token);
     setToken(response.token);
     setUser(response.user);
@@ -107,10 +110,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) {
       getMe()
         .then((userData) => setUser(userData))
-        .catch(() => {
-          localStorage.removeItem("token");
-          setToken(null);
-          setUser(null);
+        .catch((err) => {
+          // ログインが無効になったとき（401）だけログアウトする。
+          // 通信できないだけのとき（オフライン）は、ログインを保ったままにする
+          if (err instanceof ApiError && err.status === 401) {
+            void clearOfflineData();
+            localStorage.removeItem("token");
+            setToken(null);
+            setUser(null);
+          }
         })
         .finally(() => setLoading(false));
     } else {
@@ -120,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const response = await apiLogin(email, password);
+    await clearOfflineData();
     localStorage.setItem("token", response.token);
     setToken(response.token);
     setUser(response.user);
@@ -128,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (email: string, password: string, name: string) => {
       const response = await apiRegister(email, password, name);
+      await clearOfflineData();
       localStorage.setItem("token", response.token);
       setToken(response.token);
       setUser(response.user);
@@ -136,6 +146,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    // 共用の端末で、前の人の備蓄の情報が、オフライン用に残らないようにする
+    void clearOfflineData();
     localStorage.removeItem("token");
     setToken(null);
     setUser(null);

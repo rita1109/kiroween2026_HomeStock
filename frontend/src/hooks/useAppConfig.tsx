@@ -9,6 +9,7 @@ import client from "../api/client";
 import defaultConfig, {
   type PublicAppConfig,
 } from "../config/app-config";
+import { syncOfflineSupport } from "../lib/offline";
 
 /**
  * バックエンドが読み込んでいる config JSON（homestock / homestock-disaster）を
@@ -32,9 +33,13 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     client
       .get<PublicAppConfig>("/api/config")
-      .then(({ data }) => setConfig(data))
+      .then(({ data }) => {
+        setConfig(data);
+        // features.offline に合わせて、オフライン用のしくみ（Service Worker）を登録・解除する
+        void syncOfflineSupport(data.features.offline);
+      })
       .catch(() => {
-        // 取得失敗時は既定値のまま動かす
+        // 取得失敗時は既定値のまま動かす（登録も解除もしない。通信が切れているだけかもしれないため）
       });
   }, []);
 

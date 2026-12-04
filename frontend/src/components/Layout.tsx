@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useAppConfig } from "../hooks/useAppConfig";
 import { RealtimeBridge } from "../hooks/useRealtime";
 import { useSwitchApp } from "../hooks/useSwitchApp";
+import OfflineBanner from "./OfflineBanner";
 
 export default function Layout() {
   const { user } = useAuth();
@@ -52,6 +53,8 @@ export default function Layout() {
           </button>
         </div>
       </header>
+
+      <OfflineBanner />
 
       {switchError && (
         <p className="px-4 py-2 text-sm text-[var(--color-danger)] bg-[var(--color-danger)]/10" role="alert">

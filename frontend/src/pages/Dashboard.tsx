@@ -125,7 +125,7 @@ export default function Dashboard() {
           <h2 className="text-sm font-bold text-[var(--color-text-secondary)] mb-3">
             ⚠️ おしらせ
           </h2>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
             {expiryCount > 0 && (
               <button
                 onClick={() => navigate("/notifications")}
@@ -160,10 +160,14 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* 今月の出費・お得情報のカード（config-driven: features.costTracking / features.dealLinks） */}
-      {(expenses || dealCount !== null) && (
-        <section>
-          <div className="grid grid-cols-2 gap-3">
+      {/*
+        機能ごとのカード（config-driven）を、1 つのグリッドに並べる。
+        features.dealLinks / costTracking / personCalculation / checklist / shoppingMemo のうち、有効なものだけが出る。
+        別々のグリッドにすると、カードが奇数枚のところで、半分空いた段ができてしまう。
+      */}
+      <section>
+          {/* 枚数が奇数のとき、最後の 1 枚は横幅いっぱいに広げる（半分空いた段を作らない） */}
+          <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
             {dealCount !== null && (
               <button
                 onClick={() => navigate("/deals")}
@@ -198,14 +202,6 @@ export default function Dashboard() {
               )}
             </button>
             )}
-          </div>
-        </section>
-      )}
-
-      {/* 備蓄充足率・避難袋のカード（config-driven: features.personCalculation / features.checklist） */}
-      {(sufficiency || checklist) && (
-        <section>
-          <div className="grid grid-cols-2 gap-3">
             {sufficiency && (
               <button
                 onClick={() => navigate("/disaster/sufficiency")}
@@ -242,15 +238,7 @@ export default function Dashboard() {
                 <p className="text-xs text-[var(--color-text-secondary)]">{percent(checklist.rate)}%</p>
               </button>
             )}
-          </div>
-        </section>
-      )}
-
-      {/* Dashboard extension cards (config-driven: features.shoppingMemo) */}
-      {features.shoppingMemo !== false && (
-      <section>
-        <div className="grid grid-cols-2 gap-3">
-          {/* Shopping memo card */}
+            {features.shoppingMemo !== false && (
           <button
             onClick={() => navigate("/shopping")}
             className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
@@ -262,9 +250,9 @@ export default function Dashboard() {
               {shoppingCount}<span className="text-sm font-normal text-[var(--color-text-secondary)] ml-1">件</span>
             </p>
           </button>
-        </div>
-      </section>
-      )}
+            )}
+          </div>
+        </section>
 
       {/* Category overview */}
       <section>

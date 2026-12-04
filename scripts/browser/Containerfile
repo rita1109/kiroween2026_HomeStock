@@ -1,0 +1,11 @@
+# ブラウザ（Chromium）で画面とオフライン動作を確かめるための実行環境。
+#
+#   podman build -t hs-playwright -f scripts/browser/Containerfile scripts/browser
+#
+# 使い方は scripts/browser/README.md を参照。
+FROM node:22-bookworm-slim
+WORKDIR /work
+RUN npm install -g playwright@1.49.1 \
+ && npx playwright install --with-deps chromium \
+ && rm -rf /var/lib/apt/lists/*
+ENV NODE_PATH=/usr/local/lib/node_modules

@@ -28,6 +28,7 @@ import disasterRouter from "./routes/disaster.js";
 import expensesRouter from "./routes/expenses.js";
 import handoffRouter from "./routes/handoff.js";
 import dealsRouter from "./routes/deals.js";
+import manifestRouter from "./routes/manifest.js";
 import { runMigrations } from "./db/migrate.js";
 import { findHouseholdId } from "./lib/app-household.js";
 
@@ -92,6 +93,8 @@ app.use("/api/ocr", ocrLimiter);
 
 // Mount routes
 app.use("/api/config", configRouter);
+// アプリ情報（manifest）とアイコン。認証なし
+app.use("/api", manifestRouter);
 app.use("/api/auth/handoff", handoffRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/households", householdsRouter);

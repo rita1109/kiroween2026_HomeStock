@@ -65,10 +65,19 @@ client.interceptors.response.use(
     const body = error.response?.data;
     const errInfo = body?.error;
 
-    const message =
-      errInfo?.message ??
-      "通信できませんでした。接続を確認してから、もう一度お試しください。";
     const code = errInfo?.code;
+
+    // オフライン中の案内。閲覧はできるが、登録・編集・削除などは、通信が戻ってからになる
+    const isRead = (error.config?.method ?? "get").toLowerCase() === "get";
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    let fallback = "通信できませんでした。接続を確認してから、もう一度お試しください。";
+    if (offline || status === 0) {
+      fallback = isRead
+        ? "通信できません。接続を確認してから、もう一度お試しください。"
+        : "オフラインのため操作できません。通信が戻ってからお試しください。";
+    }
+    // 保存されていない画面を、オフラインで開いたとき（Service Worker が返す）
+    const message = errInfo?.message ?? fallback;
     const details = errInfo?.details;
 
     return Promise.reject(new ApiError(message, status, code, details));
