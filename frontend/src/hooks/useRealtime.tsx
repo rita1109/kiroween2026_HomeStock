@@ -14,6 +14,8 @@ const WATCHED_EVENTS = [
   "shopping:deleted",
   "disaster:settings",
   "disaster:checklist",
+  "approval:created",
+  "approval:reviewed",
 ] as const;
 
 /**
@@ -47,6 +49,9 @@ export function RealtimeBridge() {
         // 自分の操作ではトーストを出さない
         if (event === "item:created" && payload.created_by !== userIdRef.current) {
           toastRef.current(`家族が「${String(payload.name)}」を在庫に追加しました`);
+        }
+        if (event === "approval:created" && payload.by !== userIdRef.current) {
+          toastRef.current("家族から稟議が届きました。承認待ちを確認してください");
         }
         if (event === "shopping:created" && payload.added_by !== userIdRef.current) {
           toastRef.current(`買い物メモに「${String(payload.name)}」が追加されました`);

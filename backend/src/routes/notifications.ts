@@ -16,13 +16,14 @@ router.get("/", asyncHandler(async (req, res) => {
   // 通知一覧取得前に自動生成を実行
   await generateNotifications(req.householdId!);
 
+  // 世帯全体向けの通知（user_id が NULL）と、自分宛ての通知だけを返す
   const result = await pool.query(
     `SELECT n.*, i.name AS item_name
      FROM notifications n
      LEFT JOIN items i ON i.id = n.item_id
-     WHERE n.household_id = $1
+     WHERE n.household_id = $1 AND (n.user_id IS NULL OR n.user_id = $2)
      ORDER BY n.created_at DESC`,
-    [req.householdId]
+    [req.householdId, req.userId]
   );
 
   res.json({ success: true, data: result.rows });
@@ -35,9 +36,9 @@ router.put("/:id/read", asyncHandler(async (req, res) => {
   const result = await pool.query(
     `UPDATE notifications
      SET is_read = TRUE, read_at = NOW()
-     WHERE id = $1 AND household_id = $2
+     WHERE id = $1 AND household_id = $2 AND (user_id IS NULL OR user_id = $3)
      RETURNING *`,
-    [id, req.householdId]
+    [id, req.householdId, req.userId]
   );
 
   if (result.rows.length === 0) {

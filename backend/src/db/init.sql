@@ -67,8 +67,28 @@ CREATE TABLE notifications (
   message TEXT NOT NULL,
   is_read BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP DEFAULT NOW(),
-  read_at TIMESTAMP
+  read_at TIMESTAMP,
+  -- 特定のユーザー宛ての通知（NULL は世帯全体向け）。db/migrations/003_purchase_requests.sql と同じ形
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE INDEX idx_notifications_user ON notifications (user_id) WHERE user_id IS NOT NULL;
+
+-- purchase_requests（購入の稟議。db/migrations/003_purchase_requests.sql と同じ形）
+CREATE TABLE purchase_requests (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  household_id UUID NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+  requested_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  item_name VARCHAR(100) NOT NULL,
+  amount INT NOT NULL CHECK (amount > 0),
+  reason TEXT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  review_comment TEXT,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_purchase_requests_household ON purchase_requests (household_id, created_at DESC);
 
 -- kiro_settings
 CREATE TABLE kiro_settings (

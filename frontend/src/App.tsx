@@ -24,6 +24,8 @@ import Checklist from "./pages/Checklist";
 import Expenses from "./pages/Expenses";
 import Deals from "./pages/Deals";
 import HandoffNotice from "./components/HandoffNotice";
+import QrScanner from "./pages/QrScanner";
+import Approvals from "./pages/Approvals";
 import { ToastProvider } from "./components/Toast";
 
 /** 画面のルート。アプリ固有の画面は、config の機能フラグが有効なときだけ登録する */
@@ -47,6 +49,7 @@ function AppRoutes() {
           <Route path="/shopping" element={<ShoppingList />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/family" element={<Family />} />
+          <Route path="/family/scan" element={<QrScanner />} />
           {features.personCalculation && (
             <>
               <Route path="/disaster/settings" element={<DisasterSettings />} />
@@ -56,6 +59,7 @@ function AppRoutes() {
           {features.checklist && <Route path="/disaster/checklist" element={<Checklist />} />}
           {features.costTracking && <Route path="/expenses" element={<Expenses />} />}
           {features.dealLinks && <Route path="/deals" element={<Deals />} />}
+          {features.purchaseApproval && <Route path="/approvals" element={<Approvals />} />}
         </Route>
       </Route>
     </Routes>

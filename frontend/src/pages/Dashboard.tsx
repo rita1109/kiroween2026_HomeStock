@@ -9,6 +9,7 @@ import { useKiroCostume } from "../hooks/useKiroCostume";
 import { getShoppingItems } from "../api/shopping";
 import { formatYen, getExpenseSummary, type ExpenseSummary } from "../api/expenses";
 import { getDealSites } from "../api/deals";
+import { getApprovals } from "../api/approvals";
 import {
   getChecklist,
   getSufficiency,
@@ -36,13 +37,15 @@ export default function Dashboard() {
   const [checklist, setChecklist] = useState<Checklist | null>(null);
   const [expenses, setExpenses] = useState<ExpenseSummary | null>(null);
   const [dealCount, setDealCount] = useState<number | null>(null);
+  // 自分が承認できる、保留中の稟議の件数（features.purchaseApproval が有効なアプリだけ）
+  const [approvalCount, setApprovalCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
-        const [msg, cats, notifs, shopItems, suff, check, expense, deals] = await Promise.all([
+        const [msg, cats, notifs, shopItems, suff, check, expense, deals, approvals] = await Promise.all([
           getKiroMessage().catch(() => null),
           getCategories().catch(() => []),
           getNotifications().catch(() => []),
@@ -51,6 +54,7 @@ export default function Dashboard() {
           features.checklist && !noHousehold ? getChecklist().catch(() => null) : null,
           features.costTracking && !noHousehold ? getExpenseSummary().catch(() => null) : null,
           features.dealLinks && !noHousehold ? getDealSites().catch(() => null) : null,
+          features.purchaseApproval && !noHousehold ? getApprovals().catch(() => null) : null,
         ]);
         setKiroMessage(msg);
         setCategories(cats);
@@ -60,6 +64,7 @@ export default function Dashboard() {
         setChecklist(check);
         setExpenses(expense);
         setDealCount(deals ? deals.items.length : null);
+        setApprovalCount(approvals ? approvals.pending_for_me : null);
       } catch {
         setError("データの読み込みに失敗しました");
       } finally {
@@ -68,7 +73,7 @@ export default function Dashboard() {
     }
     load();
     // 機能フラグ・世帯の有無が分かってから取り直す
-  }, [features.personCalculation, features.checklist, features.costTracking, features.dealLinks, noHousehold]);
+  }, [features.personCalculation, features.checklist, features.costTracking, features.dealLinks, features.purchaseApproval, noHousehold]);
 
   const unreadNotifications = notifications.filter((n) => !n.is_read);
   const expiryCount = unreadNotifications.filter(
@@ -168,6 +173,22 @@ export default function Dashboard() {
       <section>
           {/* 枚数が奇数のとき、最後の 1 枚は横幅いっぱいに広げる（半分空いた段を作らない） */}
           <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
+            {approvalCount !== null && (
+              <button
+                onClick={() => navigate("/approvals")}
+                className="rounded-xl p-4 text-left transition-transform hover:scale-[1.02]"
+                style={{ backgroundColor: "var(--color-bg-card)" }}
+              >
+                <span className="text-2xl block mb-1">📋</span>
+                <p className="text-sm text-[var(--color-text-secondary)]">稟議</p>
+                <p
+                  className="text-xl font-bold"
+                  style={{ color: approvalCount > 0 ? "var(--color-warning)" : "var(--color-text-primary)" }}
+                >
+                  {approvalCount > 0 ? `承認待ち ${approvalCount}件` : "なし"}
+                </p>
+              </button>
+            )}
             {dealCount !== null && (
               <button
                 onClick={() => navigate("/deals")}

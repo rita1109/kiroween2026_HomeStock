@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { ApiError } from "../api/client";
 import { useAuth } from "../hooks/useAuth";
 import {
   getHousehold,
@@ -12,6 +14,7 @@ import KiroLoading from "../components/KiroLoading";
 
 export default function Family() {
   const { user, refreshUser } = useAuth();
+  const navigate = useNavigate();
   const [household, setHousehold] = useState<Household | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,8 +80,9 @@ export default function Family() {
       const joined = await joinHousehold(inviteCode);
       await loadHousehold(joined.id);
       await refreshUser();
-    } catch {
-      setError("招待コードが正しくありません");
+    } catch (err) {
+      // 別のアプリの招待コードのときなど、サーバーが理由を返す
+      setError(err instanceof ApiError ? err.message : "招待コードが正しくありません");
     } finally {
       setJoining(false);
     }
@@ -235,6 +239,14 @@ export default function Family() {
             <p className="text-sm text-[var(--color-text-secondary)] mb-4">
               招待コードを入力して、既存の世帯に参加しましょう
             </p>
+            <button
+              type="button"
+              onClick={() => navigate("/family/scan")}
+              className="w-full mb-4 py-3 rounded-xl font-bold border transition-colors"
+              style={{ color: "var(--color-accent)", borderColor: "var(--color-accent)" }}
+            >
+              📷 QRコードをスキャンして参加
+            </button>
             <form onSubmit={handleJoin} className="space-y-3">
               <input
                 type="text"

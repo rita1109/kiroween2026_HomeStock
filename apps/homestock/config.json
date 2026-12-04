@@ -25,7 +25,8 @@
     "personCalculation": false,
     "checklist": false,
     "offline": false,
-    "shoppingMemo": true
+    "shoppingMemo": true,
+    "purchaseApproval": true
   },
   "kiro": {
     "personality": "friendly_advisor",
@@ -49,6 +50,19 @@
       "全部揃ってるよ！さすが！",
       "ストック完璧！安心だね ✨"
     ],
+    "approvalScreens": {
+      "suggest": [
+        "これ高めの買い物だね。稟議を出しておく？",
+        "ちょっと大きな買い物かも。家族に相談してから決めない？"
+      ],
+      "pending": [
+        "承認待ちの稟議が{count}件あるよ。確認してね！",
+        "家族から{count}件の稟議が届いてるよ。見てあげてね"
+      ],
+      "empty": [
+        "高い買い物は、ここで家族に相談できるよ。「これ買っていい？」を出してみよう"
+      ]
+    },
     "dealScreens": {
       "empty": [
         "よく見るお得なサイトを登録しておくと、買い足すときにすぐ開けるよ",

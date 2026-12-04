@@ -53,6 +53,11 @@ export interface KiroConfig {
   expenseScreens?: ExpenseScreenMessages;
   /** お得情報の画面で出すセリフ（features.dealLinks が有効なアプリだけ設定する） */
   dealScreens?: { empty: string[]; hasSites?: string[] };
+  /**
+   * 稟議のセリフ（features.purchaseApproval が有効なアプリだけ設定する）。
+   * suggest: 高額な買い物を登録するときの提案。pending: 承認待ちがあるとき（`{count}`）。empty: 申請がまだないとき
+   */
+  approvalScreens?: { suggest: string[]; pending: string[]; empty: string[] };
 }
 
 /**

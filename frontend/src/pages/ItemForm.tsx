@@ -11,6 +11,9 @@ import { getCategories, type Category } from "../api/categories";
 import { generateIdempotencyKey } from "../lib/idempotency";
 import KiroBubble from "../components/KiroBubble";
 import KiroLoading from "../components/KiroLoading";
+import { useAppConfig } from "../hooks/useAppConfig";
+import { useKiroCostume } from "../hooks/useKiroCostume";
+import { approvalPath, shouldSuggestApproval } from "../lib/approval";
 
 export default function ItemForm() {
   const navigate = useNavigate();
@@ -29,6 +32,14 @@ export default function ItemForm() {
   const [expiryDate, setExpiryDate] = useState("");
   const [price, setPrice] = useState("");
   const [memo, setMemo] = useState("");
+
+  // 稟議の提案。「単価 × 数量」が、config の稟議を促す金額以上のときだけ（新規の登録のみ）
+  const { features, approvalThreshold, approvalSuggestion } = useAppConfig();
+  const { costume } = useKiroCostume();
+  const suggestApproval =
+    !isEditing &&
+    features.purchaseApproval === true &&
+    shouldSuggestApproval(price ? Number(price) : null, quantity, approvalThreshold);
 
   // 冪等性キー: マウント時に1回だけ生成し、送信成功まで使い回す
   const idempotencyKeyRef = useRef(generateIdempotencyKey());
@@ -218,6 +229,21 @@ export default function ItemForm() {
             placeholder="0"
           />
         </div>
+
+        {/* 高額な買い物のとき、稟議を勧める（登録は妨げない。config の features.purchaseApproval / approvalThreshold） */}
+        {suggestApproval && approvalSuggestion && (
+          <div className="space-y-2">
+            <KiroBubble message={approvalSuggestion} costume={costume} />
+            <button
+              type="button"
+              onClick={() => navigate(approvalPath(name, Number(price) * quantity))}
+              className="w-full py-2.5 rounded-xl text-sm font-bold border transition-colors"
+              style={{ color: "var(--color-accent)", borderColor: "var(--color-accent)" }}
+            >
+              📋 稟議を出す（{(Number(price) * quantity).toLocaleString("ja-JP")}円）
+            </button>
+          </div>
+        )}
 
         {/* Memo */}
         <div>

@@ -58,6 +58,9 @@ export default function Notifications() {
         return "📦";
       case "reminder":
         return "🔔";
+      case "approval":
+      case "approval_result":
+        return "📋";
       default:
         return "💬";
     }

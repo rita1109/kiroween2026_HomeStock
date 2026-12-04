@@ -45,7 +45,12 @@ export interface RelatedApp {
 export type PublicAppConfig = Pick<
   AppConfig,
   "appId" | "appName" | "appIcon" | "description" | "features"
-> & { approvalThreshold: number | null; relatedApps: RelatedApp[] };
+> & {
+  approvalThreshold: number | null;
+  relatedApps: RelatedApp[];
+  /** 高額な買い物の登録画面で出す、稟議の提案のセリフ（機能が無効なアプリは null） */
+  approvalSuggestion: string | null;
+};
 
 const defaultConfig: AppConfig = {
   appId: "homestock",

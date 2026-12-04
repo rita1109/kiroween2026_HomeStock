@@ -53,12 +53,32 @@ export interface Item {
 export interface Notification {
   id: string;
   household_id: string;
-  item_id: string;
+  item_id: string | null;
+  /** expiry / low_stock / reminder / approval / approval_result */
   type: string;
   message: string;
   is_read: boolean;
   created_at: Date;
   read_at: Date | null;
+  /** 特定のユーザー宛ての通知のとき、そのユーザー。null は世帯全体向け */
+  user_id: string | null;
+}
+
+/** 購入の稟議（承認）。申請と、その判断 */
+export interface PurchaseRequest {
+  id: string;
+  household_id: string;
+  requested_by: string;
+  reviewed_by: string | null;
+  item_name: string;
+  /** 予定金額（円） */
+  amount: number;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  review_comment: string | null;
+  reviewed_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export interface KiroSettings {

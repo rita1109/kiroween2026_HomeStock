@@ -4,7 +4,7 @@ export interface Notification {
   id: string;
   household_id: string;
   item_id?: string | null;
-  type: "expiry" | "low_stock" | "reminder";
+  type: "expiry" | "low_stock" | "reminder" | "approval" | "approval_result";
   message: string;
   is_read: boolean;
   created_at: string;

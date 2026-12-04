@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { appConfig } from "../config/app-config.js";
 import { relatedApps } from "../config/related-apps.js";
+import { pickMessage } from "../lib/template.js";
 
 const router = Router();
 
@@ -22,6 +23,10 @@ router.get("/", (_req, res) => {
       approvalThreshold: appConfig.alertRules.approvalThreshold ?? null,
       // 同じアカウントで行き来できる、ほかのアプリ（URL が設定されているものだけ）
       relatedApps,
+      // 高額な買い物を登録するときに出す、稟議の提案のセリフ（config のテンプレートから選ぶ）
+      approvalSuggestion: appConfig.features.purchaseApproval
+        ? pickMessage(appConfig.kiro.approvalScreens?.suggest)
+        : null,
     },
   });
 });

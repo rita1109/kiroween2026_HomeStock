@@ -26,7 +26,8 @@
     "personCalculation": true,
     "checklist": true,
     "offline": true,
-    "shoppingMemo": true
+    "shoppingMemo": true,
+    "purchaseApproval": true
   },
   "kiro": {
     "personality": "disaster_partner",
@@ -50,6 +51,19 @@
       "準備万端！いざという時も大丈夫 🛡️",
       "しっかり備えてるね。さすが！"
     ],
+    "approvalScreens": {
+      "suggest": [
+        "大きな備えの買い物だね。稟議を出して、家族と相談しておく？",
+        "高めの備蓄の購入かも。家族の合意を取っておくと安心だよ"
+      ],
+      "pending": [
+        "承認待ちの稟議が{count}件あるよ。備えのために確認してね！",
+        "家族から{count}件の稟議が届いてるよ"
+      ],
+      "empty": [
+        "備蓄の大きな買い物は、ここで家族に相談できるよ"
+      ]
+    },
     "stockScreens": {
       "settings": [
         "家族の人数と、何日分備えたいかを教えてね。必要な量はここから計算するよ",
