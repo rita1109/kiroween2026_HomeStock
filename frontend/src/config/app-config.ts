@@ -1,3 +1,4 @@
+// i18n-ignore-file: サーバーから設定が届く前の既定値。届いたあとは、サーバーが言語に合わせた内容を返す
 export interface KiroConfig {
   personality: string;
   greetings: string[];
@@ -50,6 +51,11 @@ export type PublicAppConfig = Pick<
   relatedApps: RelatedApp[];
   /** 高額な買い物の登録画面で出す、稟議の提案のセリフ（機能が無効なアプリは null） */
   approvalSuggestion: string | null;
+  /**
+   * DB に日本語で保存されている初期の名前（カテゴリ・避難袋の持ち物）の、英語の名前（日本語 → 英語）。
+   * 日本語のときは空。表示には `useDataLabel()` を使う
+   */
+  labels: Record<string, string>;
   /** 公開設定の取得が終わったか（取得前は、機能が無効なものとして扱われるため、404 を出すのを待つのに使う） */
   loaded: boolean;
 };

@@ -17,6 +17,7 @@ import {
 import { ApiError } from "../api/client";
 import { readHandoffCode, userIdFromToken } from "../lib/handoff";
 import { clearOfflineData } from "../lib/offline";
+import { tr } from "../i18n";
 
 /**
  * 別のアプリから移ってきたときの、引き換え。
@@ -84,16 +85,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!handoff) return;
     handoff
       .then((response) => {
-        // 同じ人が行き来しているだけなら、そのまま切り替える。違う人なら、確認を挟む
-        const currentUserId = userIdFromToken(localStorage.getItem("token"));
-        if (currentUserId && currentUserId === response.user.id) {
+        // 確認を挟むのは、「いま、別の人としてログインしている」ときだけ（他人が作ったリンクを開かされて、
+        // 知らないアカウントに入らされるのを防ぐため）。
+        //   - 同じ人が行き来しているだけ → そのまま切り替える
+        //   - いまログインしていない（このアプリを初めて開いた。アプリごとにドメインが違い、トークンは引き継がれない）
+        //     → 上書きされる別の人がいないので、確認なしで入る。以前は、ここでも確認が出て、
+        //       「再ログインなしで移動」のはずが、最初の 1 回は、確認を押す必要があった
+        //   - 別の人としてログインしている → 確認する
+        const existingToken = localStorage.getItem("token");
+        const currentUserId = userIdFromToken(existingToken);
+        if (!existingToken || currentUserId === response.user.id) {
           acceptAuth(response);
         } else {
           setPendingHandoff(response);
         }
       })
       .catch((err) => {
-        setHandoffError(err instanceof ApiError ? err.message : "別のアプリからの移動に失敗しました。もう一度お試しください");
+        setHandoffError(err instanceof ApiError ? err.message : tr("別のアプリからの移動に失敗しました。もう一度お試しください"));
       })
       .finally(() => setHandoffBusy(false));
   }, [handoff, acceptAuth]);

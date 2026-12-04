@@ -10,6 +10,8 @@ import KiroCharacter from "../components/KiroCharacter";
 import KiroLoading from "../components/KiroLoading";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { useEffect } from "react";
+import { useT } from "../i18n";
+import { useDataLabel } from "../i18n/data-label";
 
 interface EditableItem extends OcrItemCandidate {
   key: string;
@@ -21,6 +23,8 @@ interface EditableItem extends OcrItemCandidate {
 }
 
 export default function ScanReceipt() {
+  const t = useT();
+  const label = useDataLabel();
   const navigate = useNavigate();
   const { costume } = useKiroCostume();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -53,7 +57,7 @@ export default function ScanReceipt() {
       // スマホの写真は大きいので、縮小してJPEGにしてから送る
       const base64 = await prepareImage(file).catch(() => null);
       if (!base64) {
-        setError("この画像は読み込めませんでした。JPEG か PNG の画像を選んでください。");
+        setError(t("この画像は読み込めませんでした。JPEG か PNG の画像を選んでください。"));
         setStep("capture");
         return;
       }
@@ -62,7 +66,7 @@ export default function ScanReceipt() {
       const candidates = await scanReceipt(base64, setProgress);
 
       if (candidates.length === 0) {
-        setError("レシートからアイテムを読み取れませんでした。手入力で追加してください。");
+        setError(t("レシートからアイテムを読み取れませんでした。手入力で追加してください。"));
         setStep("capture");
         return;
       }
@@ -86,7 +90,7 @@ export default function ScanReceipt() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("OCR処理に失敗しました。もう一度お試しください。");
+        setError(t("OCR処理に失敗しました。もう一度お試しください。"));
       }
       setStep("capture");
     }
@@ -135,7 +139,7 @@ export default function ScanReceipt() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("保存に失敗しました");
+        setError(t("保存に失敗しました"));
       }
     } finally {
       setSaving(false);
@@ -147,7 +151,7 @@ export default function ScanReceipt() {
     const percent = progress === null ? null : Math.round(progress * 100);
     return (
       <div>
-        <KiroLoading message={percent === null ? "レシートを読み取り中..." : `文字認識中... ${percent}%`} costume={costume} />
+        <KiroLoading message={percent === null ? t("レシートを読み取り中...") : t("文字認識中... {percent}%", { percent })} costume={costume} />
         {percent !== null && (
           <div className="px-8">
             <div
@@ -157,7 +161,7 @@ export default function ScanReceipt() {
               aria-valuenow={percent}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="文字認識の進み具合"
+              aria-label={t("文字認識の進み具合")}
             >
               <div className="h-full rounded-full transition-all" style={{ width: `${percent}%`, backgroundColor: "var(--color-accent-fill)" }} />
             </div>
@@ -175,12 +179,12 @@ export default function ScanReceipt() {
           <button
             onClick={() => navigate("/items/new")}
             className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-            aria-label="戻る"
+            aria-label={t("戻る")}
           >
-            ← 戻る
+            {t("← 戻る")}
           </button>
           <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-            レシート撮影
+            {t("レシート撮影")}
           </h1>
         </div>
 
@@ -197,7 +201,7 @@ export default function ScanReceipt() {
         >
           <KiroCharacter costume={costume} size={44} />
           <p className="text-sm text-[var(--color-text-primary)]">
-            レシートの写真を撮るか、画像を選んでね！
+            {t("レシートの写真を撮るか、画像を選んでね！")}
           </p>
         </div>
 
@@ -212,7 +216,7 @@ export default function ScanReceipt() {
         >
           <span className="text-4xl block mb-2">📷</span>
           <p className="font-bold text-[var(--color-text-primary)]">
-            カメラで撮影
+            {t("カメラで撮影")}
           </p>
         </button>
 
@@ -227,7 +231,7 @@ export default function ScanReceipt() {
         >
           <span className="text-4xl block mb-2">🖼️</span>
           <p className="font-bold text-[var(--color-text-primary)]">
-            画像を選択
+            {t("画像を選択")}
           </p>
         </button>
 
@@ -252,12 +256,12 @@ export default function ScanReceipt() {
         <button
           onClick={() => setStep("capture")}
           className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-          aria-label="戻る"
+          aria-label={t("戻る")}
         >
-          ← 戻る
+          {t("← 戻る")}
         </button>
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          撮影結果の確認
+          {t("撮影結果の確認")}
         </h1>
       </div>
 
@@ -268,7 +272,7 @@ export default function ScanReceipt() {
       >
         <KiroCharacter costume={costume} size={44} />
         <p className="text-sm text-[var(--color-text-primary)]">
-          レシートを読み取ったよ！合ってるか確認してね
+          {t("レシートを読み取ったよ！合ってるか確認してね")}
         </p>
       </div>
 
@@ -292,15 +296,15 @@ export default function ScanReceipt() {
                 value={item.name}
                 onChange={(e) => updateItem(item.key, "name", e.target.value)}
                 className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-                aria-label="品名"
+                aria-label={t("品名")}
               />
               {item.learned && (
                 <span
                   className="ml-2 text-[10px] font-bold px-2 py-1 rounded-full border shrink-0"
                   style={{ color: "var(--color-accent)", borderColor: "var(--color-accent)" }}
-                  title="以前に直した内容を反映しています"
+                  title={t("以前に直した内容を反映しています")}
                 >
-                  前回の修正を反映
+                  {t("前回の修正を反映")}
                 </span>
               )}
               <label className="ml-3 flex items-center gap-1 shrink-0">
@@ -319,10 +323,10 @@ export default function ScanReceipt() {
                 onChange={(e) => updateItem(item.key, "category_id", e.target.value)}
                 className="flex-1 px-2 py-1.5 rounded-lg border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
               >
-                <option value="">カテゴリ</option>
+                <option value="">{t("カテゴリ")}</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.icon} {cat.name}
+                    {cat.icon} {label(cat.name)}
                   </option>
                 ))}
               </select>
@@ -334,8 +338,8 @@ export default function ScanReceipt() {
                   value={item.price ?? ""}
                   onChange={(e) => updateItem(item.key, "price", e.target.value ? Number(e.target.value) : 0)}
                   className="w-20 px-2 py-1.5 rounded-lg border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-                  placeholder="単価"
-                  aria-label="単価（円）"
+                  placeholder={t("単価")}
+                  aria-label={t("単価（円）")}
                 />
               </div>
 
@@ -355,12 +359,12 @@ export default function ScanReceipt() {
       </div>
 
       <p className="text-xs text-[var(--color-text-secondary)]">
-        ¥は<strong>1個あたりの単価</strong>です。出費は 単価 × 数量 で記録されます。レシートの金額は、その行の合計のことが多いので、数量は1のままにしてください。
+        {t("¥は")}<strong>{t("1個あたりの単価")}</strong>{t("です。出費は 単価 × 数量 で記録されます。レシートの金額は、その行の合計のことが多いので、数量は1のままにしてください。")}
       </p>
 
       {missingCategory && (
         <p className="text-xs text-[var(--color-warning)]">
-          カテゴリが未選択のアイテムがあります。選んでから保存してください。
+          {t("カテゴリが未選択のアイテムがあります。選んでから保存してください。")}
         </p>
       )}
 
@@ -372,8 +376,8 @@ export default function ScanReceipt() {
         style={{ backgroundColor: "var(--color-accent-fill)" }}
       >
         {saving
-          ? "保存中..."
-          : `まとめて保存（${items.filter((i) => i.checked).length}件）`}
+          ? t("保存中...")
+          : t("まとめて保存（{count}件）", { count: items.filter((i) => i.checked).length })}
       </button>
     </div>
   );

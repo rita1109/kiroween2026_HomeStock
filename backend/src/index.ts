@@ -31,6 +31,7 @@ import dealsRouter from "./routes/deals.js";
 import manifestRouter from "./routes/manifest.js";
 import approvalsRouter from "./routes/approvals.js";
 import { runMigrations } from "./db/migrate.js";
+import { languageMiddleware } from "./lib/lang.js";
 import { findHouseholdId } from "./lib/app-household.js";
 
 // ── Startup validation ──
@@ -83,6 +84,10 @@ app.use(helmet());
 // 後ろにある全体用はスキップされる。順序を逆にすると OCR の画像が 413 で弾かれる。
 app.use("/api/ocr", express.json({ limit: "10mb" }));
 app.use(express.json({ limit: "1mb" }));
+
+// 言語（Accept-Language: ja | en）。英語のときは、エラーの文も英語にする。
+// レート制限のエラー（429）も英語にできるよう、その前に置く
+app.use("/api", languageMiddleware);
 
 // Rate limiting
 app.use("/api", apiLimiter);

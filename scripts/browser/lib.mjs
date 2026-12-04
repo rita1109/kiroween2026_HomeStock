@@ -33,7 +33,15 @@ export function finish() {
 
 export async function launch() {
   // *.localhost を、同じマシン（本番構成の Caddy）へ向ける
-  return chromium.launch({ args: ["--host-resolver-rules=MAP *.localhost 127.0.0.1"] });
+  const browser = await chromium.launch({ args: ["--host-resolver-rules=MAP *.localhost 127.0.0.1"] });
+
+  // アプリは、ブラウザの言語が英語なら英語で表示される（日本語なら日本語）。確認スクリプトは、画面の日本語の文言
+  // （ボタン名など）で要素を探すので、指定がなければ、ブラウザの言語を日本語にそろえる。
+  // 英語の画面を確かめるスクリプト（verify-i18n.mjs）は、newContext で locale を指定するので、そちらが優先される。
+  // 言語を英語にしたいときは、環境変数 BROWSER_LOCALE=en-US でも指定できる
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = (options = {}) => newContext({ locale: process.env.BROWSER_LOCALE ?? "ja-JP", ...options });
+  return browser;
 }
 
 /** ページ内（同じオリジン）から API を呼ぶ。Node 側の名前解決に頼らないため */

@@ -1,5 +1,6 @@
 import client, { ApiError } from "./client";
 import { parseNdjsonChunk } from "../lib/ndjson";
+import { getLanguage, tr } from "../i18n";
 
 export interface OcrItemCandidate {
   name: string;
@@ -37,6 +38,7 @@ export async function scanReceipt(imageBase64: string, onProgress?: (progress: n
       headers: {
         "Content-Type": "application/json",
         Accept: "application/x-ndjson, application/json",
+        "Accept-Language": getLanguage(),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({ image: imageBase64 }),
@@ -44,8 +46,8 @@ export async function scanReceipt(imageBase64: string, onProgress?: (progress: n
   } catch {
     throw new ApiError(
       typeof navigator !== "undefined" && !navigator.onLine
-        ? "オフラインのため操作できません。通信が戻ってからお試しください。"
-        : "通信できませんでした。接続を確認してから、もう一度お試しください。",
+        ? tr("オフラインのため操作できません。通信が戻ってからお試しください。")
+        : tr("通信できませんでした。接続を確認してから、もう一度お試しください。"),
       0
     );
   }
@@ -57,7 +59,7 @@ export async function scanReceipt(imageBase64: string, onProgress?: (progress: n
       localStorage.removeItem("token");
       window.location.href = "/login";
     }
-    throw new ApiError(body?.error?.message ?? "文字の読み取りに失敗しました。もう一度お試しください。", response.status, body?.error?.code);
+    throw new ApiError(body?.error?.message ?? tr("文字の読み取りに失敗しました。もう一度お試しください。"), response.status, body?.error?.code);
   }
 
   const contentType = response.headers.get("content-type") ?? "";
@@ -76,7 +78,7 @@ export async function scanReceipt(imageBase64: string, onProgress?: (progress: n
       const event = raw as StreamEvent;
       if (event.type === "progress" && typeof event.value === "number") onProgress?.(event.value);
       else if (event.type === "result") items = event.items;
-      else if (event.type === "error") throw new ApiError(event.message ?? "文字の読み取りに失敗しました。もう一度お試しください。", 200, event.code);
+      else if (event.type === "error") throw new ApiError(event.message ?? tr("文字の読み取りに失敗しました。もう一度お試しください。"), 200, event.code);
     }
   };
 
@@ -90,7 +92,7 @@ export async function scanReceipt(imageBase64: string, onProgress?: (progress: n
   // 最後の行に改行がなくても、読み取る
   handle(parseNdjsonChunk(rest, "\n").events);
 
-  if (!items) throw new ApiError("読み取りが途中で終わりました。もう一度お試しください。", 200);
+  if (!items) throw new ApiError(tr("読み取りが途中で終わりました。もう一度お試しください。"), 200);
   return items;
 }
 

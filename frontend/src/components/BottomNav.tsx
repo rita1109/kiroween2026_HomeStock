@@ -1,16 +1,18 @@
 import { NavLink } from "react-router-dom";
 import { useAppConfig } from "../hooks/useAppConfig";
-
-const tabs = [
-  { to: "/", icon: "🏠", label: "ホーム" },
-  { to: "/items", icon: "📦", label: "在庫" },
-  { to: "/shopping", icon: "📝", label: "買い物", feature: "shoppingMemo" as const },
-  { to: "/notifications", icon: "🔔", label: "通知" },
-  { to: "/settings", icon: "⚙️", label: "設定" },
-];
+import { useT } from "../i18n";
 
 export default function BottomNav() {
   const { features } = useAppConfig();
+  const t = useT();
+
+  const tabs = [
+    { to: "/", icon: "🏠", label: t("ホーム") },
+    { to: "/items", icon: "📦", label: t("在庫") },
+    { to: "/shopping", icon: "📝", label: t("買い物"), feature: "shoppingMemo" as const },
+    { to: "/notifications", icon: "🔔", label: t("通知") },
+    { to: "/settings", icon: "⚙️", label: t("設定") },
+  ];
 
   // config の features で無効なタブは出さない
   const visibleTabs = tabs.filter(

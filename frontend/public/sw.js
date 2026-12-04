@@ -25,7 +25,7 @@ function offlineResponse() {
   return new Response(
     JSON.stringify({
       success: false,
-      error: { code: "OFFLINE", message: "まだ保存されていません。通信できるときに、一度開いてください" },
+      error: { code: "OFFLINE", message: "まだ保存されていません。通信できるときに、一度開いてください / Not saved yet. Open this page once while you are online." }, // i18n-ignore: 2言語を併記（Service Worker では画面の言語を知れない）
     }),
     { status: 503, headers: { "Content-Type": "application/json" } }
   );

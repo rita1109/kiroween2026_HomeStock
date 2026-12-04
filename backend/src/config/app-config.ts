@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { currentLang, type Lang } from "../lib/lang.js";
+import { mergeOverlay } from "../lib/overlay.js";
 
 export interface CategoryConfig {
   name: string;
@@ -106,15 +108,61 @@ export interface AppConfig {
   kiro: KiroConfig;
 }
 
-function loadAppConfig(): AppConfig {
-  const configPath = process.env.APP_CONFIG;
-  if (!configPath) {
+function configPath(): string {
+  const path = process.env.APP_CONFIG;
+  if (!path) {
     throw new Error("APP_CONFIG environment variable is not set");
   }
+  return path;
+}
 
-  const raw = readFileSync(configPath, "utf-8");
+function loadAppConfig(): AppConfig {
+  const raw = readFileSync(configPath(), "utf-8");
   const config: AppConfig = JSON.parse(raw);
   return config;
 }
 
+/**
+ * 日本語の設定（config.json）。ロジックと、DB に保存する名前（カテゴリ・避難袋の持ち物）は、こちらを使う。
+ * 画面に出す文（アプリ名・説明・セリフ）は、`localizedConfig()` を使う。
+ */
 export const appConfig = loadAppConfig();
+
+// ── 英語版（messages.en.json）──
+
+/** 英語版の設定ファイル。config.json と同じフォルダにある。無ければ、英語でも日本語のまま */
+function loadEnglishOverlay(): unknown {
+  const path = configPath().replace(/config\.json$/, "messages.en.json");
+  if (!existsSync(path)) return null;
+  return JSON.parse(readFileSync(path, "utf-8"));
+}
+
+const englishConfig: AppConfig = mergeOverlay(appConfig, loadEnglishOverlay());
+
+/** 画面に出す文（アプリ名・説明・Kiro のセリフ・カテゴリ名など）の設定。言語は、いまのリクエストに合わせる */
+export function localizedConfig(lang: Lang = currentLang()): AppConfig {
+  return lang === "en" ? englishConfig : appConfig;
+}
+
+/** 設定にない、データベース由来の表示名（日本語 → 英語） */
+const EXTRA_LABELS: Record<string, string> = {
+  未分類: "Uncategorized",
+};
+
+/**
+ * DB に日本語で保存されている「初期の名前」の、英語の名前（日本語 → 英語）。カテゴリ名・単位・避難袋の持ち物。
+ * 画面が、英語のときに表示を置き換えるのに使う（利用者が自分で付けた名前は、ここにないので、そのまま表示される）
+ */
+export function dataLabels(): Record<string, string> {
+  const labels: Record<string, string> = { ...EXTRA_LABELS };
+  appConfig.categories.forEach((category, i) => {
+    const en = englishConfig.categories[i];
+    if (en.name !== category.name) labels[category.name] = en.name;
+    if (category.unit && en.unit && en.unit !== category.unit) labels[category.unit] = en.unit;
+  });
+  appConfig.checklist?.defaults.forEach((name, i) => {
+    const en = englishConfig.checklist?.defaults[i];
+    if (en && en !== name) labels[name] = en;
+  });
+  return labels;
+}

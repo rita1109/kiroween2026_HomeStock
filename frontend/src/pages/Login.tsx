@@ -3,9 +3,12 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useAppConfig } from "../hooks/useAppConfig";
 import { ApiError } from "../api/client";
+import LanguageSwitch from "../components/LanguageSwitch";
+import { useT } from "../i18n";
 
 export default function Login() {
   const appConfig = useAppConfig();
+  const t = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -30,7 +33,7 @@ export default function Login() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "ログインに失敗しました。もう一度お試しください。"
+          : t("ログインに失敗しました。もう一度お試しください。")
       );
     } finally {
       setLoading(false);
@@ -46,6 +49,9 @@ export default function Login() {
         className="relative z-10 w-full max-w-sm rounded-2xl p-8 shadow-xl"
         style={{ backgroundColor: "var(--color-bg-card)" }}
       >
+        <div className="flex justify-end mb-2">
+          <LanguageSwitch />
+        </div>
         <div className="text-center mb-8">
           <span className="text-5xl block mb-3">{appConfig.appIcon}</span>
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
@@ -68,7 +74,7 @@ export default function Login() {
               htmlFor="email"
               className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
             >
-              メールアドレス
+              {t("メールアドレス")}
             </label>
             <input
               id="email"
@@ -87,7 +93,7 @@ export default function Login() {
               htmlFor="password"
               className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
             >
-              パスワード
+              {t("パスワード")}
             </label>
             <input
               id="password"
@@ -96,7 +102,7 @@ export default function Login() {
               onChange={(e) => setPassword(e.target.value)}
               required
               className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] transition-shadow"
-              placeholder="パスワード"
+              placeholder={t("パスワード")}
               autoComplete="current-password"
             />
           </div>
@@ -114,17 +120,17 @@ export default function Login() {
               (e.currentTarget.style.backgroundColor = "var(--color-accent-fill)")
             }
           >
-            {loading ? "ログイン中..." : "ログイン"}
+            {loading ? t("ログイン中...") : t("ログイン")}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-[var(--color-text-secondary)]">
-          アカウントがない方は{" "}
+          {t("アカウントがない方は")}{" "}
           <Link
             to={`/register${redirect !== "/" ? `?redirect=${encodeURIComponent(redirect)}` : ""}`}
             className="text-[var(--color-accent)] hover:underline font-medium"
           >
-            新規登録
+            {t("新規登録")}
           </Link>
         </p>
       </div>

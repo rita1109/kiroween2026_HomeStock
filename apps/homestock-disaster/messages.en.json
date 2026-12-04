@@ -1,0 +1,118 @@
+{
+  "appName": "HomeStock Disaster",
+  "description": "Turn \"just in case\" preparation into everyday peace of mind",
+  "pwa": { "shortName": "Disaster Stock" },
+  "categories": [
+    { "name": "Water", "unit": "bottles (500 ml)" },
+    { "name": "Food supplies", "unit": "meals" },
+    { "name": "Medicine" },
+    { "name": "Hygiene supplies", "unit": "uses" }
+  ],
+  "checklist": {
+    "defaults": [
+      "Flashlight",
+      "Phone charger",
+      "Cash",
+      "Copy of health insurance card",
+      "Whistle",
+      "First-aid kit",
+      "Emergency food (3 days)",
+      "Water (3 L)"
+    ]
+  },
+  "kiro": {
+    "greetings": [
+      "Time to check your emergency supplies!",
+      "Let's check your disaster preparedness together!",
+      "Let's do our check today for peace of mind"
+    ],
+    "expiryWarnings": [
+      "{item} expires in {days} day(s). Eat it and restock!",
+      "{item} is about to expire. A chance for rolling stock!",
+      "{item} is close to its expiry date. Let's swap it for a new one"
+    ],
+    "lowStockWarnings": [
+      "You don't have enough {item}. It could be a problem in a disaster...",
+      "I'm worried about your {item} supply. Let's restock!",
+      "Only {qty} of {item} left. A few more would be reassuring"
+    ],
+    "allGood": [
+      "Supplies look great! You're all set 💪",
+      "Fully prepared! You'll be fine when it counts 🛡️",
+      "You're well prepared. Impressive!"
+    ],
+    "approvalScreens": {
+      "suggest": [
+        "That's a big purchase for preparedness. Want to send a purchase request and talk it over with your family?",
+        "That might be a pricey supply purchase. It's reassuring to get your family's agreement first"
+      ],
+      "pending": [
+        "You have {count} purchase request(s) waiting for approval. Please check them for your preparedness!",
+        "Your family sent you {count} purchase request(s)"
+      ],
+      "empty": [
+        "You can talk big supply purchases over with your family here"
+      ]
+    },
+    "stockScreens": {
+      "settings": [
+        "Tell me how many people are in your family and how many days you want to prepare for. I'll work out the amount you need from that",
+        "If the number of people changes, update it here. Your sufficiency rate will change right away"
+      ],
+      "sufficiency": {
+        "high": [
+          "You have supplies for {days} day(s)! Almost at your goal. Keep it up 💪",
+          "You're well prepared. Even your lowest item, {weakest}, covers {days} day(s)"
+        ],
+        "mid": [
+          "Overall you have {days} day(s) of supplies. Restocking {weakest} would be even more reassuring",
+          "Almost there! What you need most is {weakest} ({days} day(s) of supplies)"
+        ],
+        "low": [
+          "You only have {days} day(s) of {weakest}. Let's restock that first!",
+          "Some areas are short on supplies. {weakest} covers {days} day(s). Let's build it up together"
+        ],
+        "empty": [
+          "There are no categories yet where I can calculate the amount needed. Try registering some stock"
+        ]
+      },
+      "checklist": {
+        "progress": [
+          "{remaining} more item(s) and your go-bag is complete!",
+          "Good pace! {remaining} item(s) to go"
+        ],
+        "complete": [
+          "Your go-bag is all set! Let's review what's inside every six months 🛡️"
+        ],
+        "empty": [
+          "Add some items and let's start preparing your go-bag"
+        ]
+      }
+    },
+    "trivia": {
+      "daily": [
+        { "message": "🛡️ Today is the anniversary of the Great Hanshin-Awaji Earthquake. Let's use it as a chance to review our supplies" },
+        { "message": "🛡️ Today is the anniversary of the Great East Japan Earthquake. Let's renew our awareness of disaster prevention" },
+        { "message": "🌊 Today is the anniversary of the Nihonkai-Chubu Earthquake. Being prepared for tsunamis matters, too" },
+        { "message": "🛡️ Today is Disaster Prevention Day (Sept 1)! It marks the lessons of the Great Kanto Earthquake. Let's check your family's evacuation site together" },
+        { "message": "🛡️ Today is the anniversary of the Niigata Chuetsu Earthquake. Let's also think about preparing for sheltering in a car" },
+        { "message": "🌊 Today is Tsunami Preparedness Day. It's tied to the story of \"Inamura no Hi\" (the burning of the rice sheaves)" },
+        { "message": "🎍 Thanks for all your disaster prep this year! Let's keep up the supply checks in the new year, too" }
+      ],
+      "tips": [
+        "💡 Tip: You need 3 L of water per person per day. For a family of 4, 7 days comes to 84 L",
+        "💡 Tip: Rolling stock just means \"buy more when you eat it\". It's not difficult",
+        "💡 Tip: Emergency food is recommended for at least 3 days, ideally 7 days",
+        "💡 Tip: Ideally, keep one flashlight in each room, plus one by your bed",
+        "💡 Tip: Check your phone charger (mobile battery) to make sure it's charged once every six months",
+        "💡 Tip: One portable stove gas canister lasts about 60 minutes. For 3 days, plan on 6 to 9 canisters",
+        "💡 Tip: It's best to keep your go-bag near the front door. A spare in the bedroom is reassuring, too",
+        "💡 Tip: Bottled water lasts about 2 years. Once it expires, use it as household water",
+        "💡 Tip: Some hardtack and canned foods last 5 years or more. A great help for long-term storage",
+        "💡 Tip: Have you decided where your family will meet? In a disaster, communication is often unavailable",
+        "💡 Tip: Keeping a copy of your medication notebook in your go-bag helps at the shelter",
+        "💡 Tip: Foldable water bags and jerrycans don't take up much space"
+      ]
+    }
+  }
+}

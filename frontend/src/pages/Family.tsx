@@ -11,8 +11,10 @@ import {
   type Household,
 } from "../api/households";
 import KiroLoading from "../components/KiroLoading";
+import { useT } from "../i18n";
 
 export default function Family() {
+  const t = useT();
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [household, setHousehold] = useState<Household | null>(null);
@@ -40,7 +42,7 @@ export default function Family() {
       setHousehold(hh);
       if (qr) setInviteUrl(qr.invite_url);
     } catch {
-      setError("世帯情報の読み込みに失敗しました");
+      setError(t("世帯情報の読み込みに失敗しました"));
     }
   };
 
@@ -65,7 +67,7 @@ export default function Family() {
       await loadHousehold(created.id);
       await refreshUser();
     } catch {
-      setError("世帯の作成に失敗しました");
+      setError(t("世帯の作成に失敗しました"));
     } finally {
       setCreating(false);
     }
@@ -82,7 +84,7 @@ export default function Family() {
       await refreshUser();
     } catch (err) {
       // 別のアプリの招待コードのときなど、サーバーが理由を返す
-      setError(err instanceof ApiError ? err.message : "招待コードが正しくありません");
+      setError(err instanceof ApiError ? err.message : t("招待コードが正しくありません"));
     } finally {
       setJoining(false);
     }
@@ -106,7 +108,7 @@ export default function Family() {
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-        家族管理
+        {t("家族管理")}
       </h1>
 
       {error && (
@@ -129,7 +131,7 @@ export default function Family() {
                   {household.name}
                 </h2>
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  メンバー {household.members?.length ?? 0}人
+                  {t("メンバー {count}人", { count: household.members?.length ?? 0 })}
                 </p>
               </div>
             </div>
@@ -154,7 +156,7 @@ export default function Family() {
                         : "bg-[var(--color-bg-secondary)] text-[var(--color-text-secondary)]"
                     }`}
                   >
-                    {member.role === "owner" ? "オーナー" : "メンバー"}
+                    {member.role === "owner" ? t("オーナー") : t("メンバー")}
                   </span>
                 </div>
               ))}
@@ -167,12 +169,12 @@ export default function Family() {
             style={{ backgroundColor: "var(--color-bg-card)" }}
           >
             <h2 className="text-sm font-bold text-[var(--color-text-secondary)] mb-4">
-              家族を招待する
+              {t("家族を招待する")}
             </h2>
 
             {inviteUrl && (
               <div className="bg-white rounded-xl p-4 inline-block mb-4">
-                <QRCodeSVG value={inviteUrl} size={180} level="M" role="img" aria-label="家族を招待するQRコード（カメラで読み取ると、この世帯に参加できます）" />
+                <QRCodeSVG value={inviteUrl} size={180} level="M" role="img" aria-label={t("家族を招待するQRコード（カメラで読み取ると、この世帯に参加できます）")} />
               </div>
             )}
 
@@ -189,7 +191,7 @@ export default function Family() {
                     : "var(--color-accent-fill)",
                 }}
               >
-                {copied ? "コピー済み" : "コピー"}
+                {copied ? t("コピー済み") : t("コピー")}
               </button>
             </div>
           </section>
@@ -202,10 +204,10 @@ export default function Family() {
             style={{ backgroundColor: "var(--color-bg-card)" }}
           >
             <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-3">
-              🏠 世帯を作成する
+              {t("🏠 世帯を作成する")}
             </h2>
             <p className="text-sm text-[var(--color-text-secondary)] mb-4">
-              新しく世帯を作成して、家族を招待しましょう
+              {t("新しく世帯を作成して、家族を招待しましょう")}
             </p>
             <form onSubmit={handleCreate} className="space-y-3">
               <input
@@ -213,9 +215,9 @@ export default function Family() {
                 value={householdName}
                 onChange={(e) => setHouseholdName(e.target.value)}
                 required
-                placeholder="例: 田中家"
+                placeholder={t("例: 田中家")}
                 className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-                aria-label="世帯名"
+                aria-label={t("世帯名")}
               />
               <button
                 type="submit"
@@ -223,7 +225,7 @@ export default function Family() {
                 className="w-full py-3 rounded-xl font-bold text-white transition-colors disabled:opacity-50"
                 style={{ backgroundColor: "var(--color-accent-fill)" }}
               >
-                {creating ? "作成中..." : "作成する"}
+                {creating ? t("作成中...") : t("作成する")}
               </button>
             </form>
           </section>
@@ -234,10 +236,10 @@ export default function Family() {
             style={{ backgroundColor: "var(--color-bg-card)" }}
           >
             <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-3">
-              👥 世帯に参加する
+              {t("👥 世帯に参加する")}
             </h2>
             <p className="text-sm text-[var(--color-text-secondary)] mb-4">
-              招待コードを入力して、既存の世帯に参加しましょう
+              {t("招待コードを入力して、既存の世帯に参加しましょう")}
             </p>
             <button
               type="button"
@@ -245,7 +247,7 @@ export default function Family() {
               className="w-full mb-4 py-3 rounded-xl font-bold border transition-colors"
               style={{ color: "var(--color-accent)", borderColor: "var(--color-accent)" }}
             >
-              📷 QRコードをスキャンして参加
+              {t("📷 QRコードをスキャンして参加")}
             </button>
             <form onSubmit={handleJoin} className="space-y-3">
               <input
@@ -253,9 +255,9 @@ export default function Family() {
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)}
                 required
-                placeholder="招待コードを入力"
+                placeholder={t("招待コードを入力")}
                 className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-                aria-label="招待コード"
+                aria-label={t("招待コード")}
               />
               <button
                 type="submit"
@@ -263,7 +265,7 @@ export default function Family() {
                 className="w-full py-3 rounded-xl font-bold text-white transition-colors disabled:opacity-50"
                 style={{ backgroundColor: "var(--color-accent-fill)" }}
               >
-                {joining ? "参加中..." : "参加する"}
+                {joining ? t("参加中...") : t("参加する")}
               </button>
             </form>
           </section>

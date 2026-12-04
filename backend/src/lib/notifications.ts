@@ -1,5 +1,6 @@
-import { appConfig } from "../config/app-config.js";
+import { appConfig, localizedConfig } from "../config/app-config.js";
 import pool from "../config/database.js";
+import { fillTemplate } from "./template.js";
 
 /**
  * 世帯の在庫状況を確認し、期限切れ間近・在庫不足の通知を自動生成する。
@@ -12,7 +13,9 @@ export async function generateNotifications(
 ): Promise<number> {
   let count = 0;
   const alertRules = appConfig.alertRules;
+  // 日本語と英語の両方の文を保存する（読むときに、言語で選ぶ）。同じ番号のセリフを使うので、2 つの言語で内容がそろう
   const kiro = appConfig.kiro;
+  const kiroEn = localizedConfig("en").kiro;
 
   // ── 1. 期限切れ間近のアイテム ──
   if (alertRules.expiry.enabled) {
@@ -39,18 +42,16 @@ export async function generateNotifications(
       );
 
       if (existing.rows.length === 0) {
-        const template =
-          kiro.expiryWarnings[
-            Math.floor(Math.random() * kiro.expiryWarnings.length)
-          ];
-        const message = template
-          .replace("{item}", item.name)
-          .replace("{days}", String(item.days_left));
+        const index = Math.floor(Math.random() * kiro.expiryWarnings.length);
+        // String.replace に文字列を渡すと、品名の $& などが特殊な置換になるので、fillTemplate（関数で埋める）を使う
+        const vars = { item: item.name, days: item.days_left };
+        const message = fillTemplate(kiro.expiryWarnings[index], vars);
+        const messageEn = fillTemplate(kiroEn.expiryWarnings[index] ?? kiro.expiryWarnings[index], vars);
 
         await pool.query(
-          `INSERT INTO notifications (household_id, item_id, type, message)
-           VALUES ($1, $2, 'expiry', $3)`,
-          [householdId, item.id, message]
+          `INSERT INTO notifications (household_id, item_id, type, message, message_en)
+           VALUES ($1, $2, 'expiry', $3, $4)`,
+          [householdId, item.id, message, messageEn]
         );
         count++;
       }
@@ -79,18 +80,15 @@ export async function generateNotifications(
       );
 
       if (existing.rows.length === 0) {
-        const template =
-          kiro.lowStockWarnings[
-            Math.floor(Math.random() * kiro.lowStockWarnings.length)
-          ];
-        const message = template
-          .replace("{item}", item.name)
-          .replace("{qty}", String(item.quantity));
+        const index = Math.floor(Math.random() * kiro.lowStockWarnings.length);
+        const vars = { item: item.name, qty: item.quantity };
+        const message = fillTemplate(kiro.lowStockWarnings[index], vars);
+        const messageEn = fillTemplate(kiroEn.lowStockWarnings[index] ?? kiro.lowStockWarnings[index], vars);
 
         await pool.query(
-          `INSERT INTO notifications (household_id, item_id, type, message)
-           VALUES ($1, $2, 'low_stock', $3)`,
-          [householdId, item.id, message]
+          `INSERT INTO notifications (household_id, item_id, type, message, message_en)
+           VALUES ($1, $2, 'low_stock', $3, $4)`,
+          [householdId, item.id, message, messageEn]
         );
         count++;
       }

@@ -20,8 +20,12 @@ import {
 } from "../api/disaster";
 import { useAppConfig } from "../hooks/useAppConfig";
 import { useAuth } from "../hooks/useAuth";
+import { useT } from "../i18n";
+import { useDataLabel } from "../i18n/data-label";
 
 export default function Dashboard() {
+  const t = useT();
+  const label = useDataLabel();
   const navigate = useNavigate();
   const { costume } = useKiroCostume();
   const { features } = useAppConfig();
@@ -66,7 +70,7 @@ export default function Dashboard() {
         setDealCount(deals ? deals.items.length : null);
         setApprovalCount(approvals ? approvals.pending_for_me : null);
       } catch {
-        setError("データの読み込みに失敗しました");
+        setError(t("データの読み込みに失敗しました"));
       } finally {
         setLoading(false);
       }
@@ -101,7 +105,7 @@ export default function Dashboard() {
       {noHousehold && (
         <div className="space-y-3">
           <KiroBubble
-            message="ようこそ！まずは世帯を作るか、家族から届いた招待コードで参加しよう"
+            message={t("ようこそ！まずは世帯を作るか、家族から届いた招待コードで参加しよう")}
             costume={costume}
           />
           <button
@@ -109,7 +113,7 @@ export default function Dashboard() {
             className="w-full py-3 rounded-xl font-bold text-white transition-colors"
             style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
-            世帯を作る / 参加する →
+            {t("世帯を作る / 参加する →")}
           </button>
         </div>
       )}
@@ -128,7 +132,7 @@ export default function Dashboard() {
       {(expiryCount > 0 || lowStockCount > 0) && (
         <section>
           <h2 className="text-sm font-bold text-[var(--color-text-secondary)] mb-3">
-            ⚠️ おしらせ
+            {t("⚠️ おしらせ")}
           </h2>
           <div className="grid grid-cols-2 gap-3 dashboard-cards [&>*:last-child:nth-child(odd)]:col-span-2">
             {expiryCount > 0 && (
@@ -139,10 +143,10 @@ export default function Dashboard() {
               >
                 <span className="text-2xl block mb-1">⏰</span>
                 <p className="text-sm text-[var(--color-warning)] font-bold">
-                  期限切れ近い
+                  {t("期限切れ近い")}
                 </p>
                 <p className="text-2xl font-bold text-[var(--color-text-primary)]">
-                  {expiryCount}件
+                  {t("{count}件", { count: expiryCount })}
                 </p>
               </button>
             )}
@@ -154,10 +158,10 @@ export default function Dashboard() {
               >
                 <span className="text-2xl block mb-1">📦</span>
                 <p className="text-sm text-[var(--color-accent)] font-bold">
-                  在庫少ない
+                  {t("在庫少ない")}
                 </p>
                 <p className="text-2xl font-bold text-[var(--color-text-primary)]">
-                  {lowStockCount}件
+                  {t("{count}件", { count: lowStockCount })}
                 </p>
               </button>
             )}
@@ -165,11 +169,9 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/*
-        機能ごとのカード（config-driven）を、1 つのグリッドに並べる。
-        features.dealLinks / costTracking / personCalculation / checklist / shoppingMemo のうち、有効なものだけが出る。
-        別々のグリッドにすると、カードが奇数枚のところで、半分空いた段ができてしまう。
-      */}
+      {/* 機能ごとのカード（config-driven）を、1 つのグリッドに並べる。 */}
+      {/* features.dealLinks / costTracking / personCalculation / checklist / shoppingMemo のうち、有効なものだけが出る。 */}
+      {/* 別々のグリッドにすると、カードが奇数枚のところで、半分空いた段ができてしまう。 */}
       <section>
           {/* 枚数が奇数のとき、最後の 1 枚は横幅いっぱいに広げる（半分空いた段を作らない） */}
           <div className="grid grid-cols-2 gap-3 dashboard-cards [&>*:last-child:nth-child(odd)]:col-span-2">
@@ -180,12 +182,12 @@ export default function Dashboard() {
                 style={{ backgroundColor: "var(--color-bg-card)" }}
               >
                 <span className="text-2xl block mb-1">📋</span>
-                <p className="text-sm text-[var(--color-text-secondary)]">稟議</p>
+                <p className="text-sm text-[var(--color-text-secondary)]">{t("稟議")}</p>
                 <p
                   className="text-xl font-bold"
                   style={{ color: approvalCount > 0 ? "var(--color-warning)" : "var(--color-text-primary)" }}
                 >
-                  {approvalCount > 0 ? `承認待ち ${approvalCount}件` : "なし"}
+                  {approvalCount > 0 ? t("承認待ち {count}件", { count: approvalCount }) : t("なし")}
                 </p>
               </button>
             )}
@@ -196,10 +198,10 @@ export default function Dashboard() {
                 style={{ backgroundColor: "var(--color-bg-card)" }}
               >
                 <span className="text-2xl block mb-1">🏷️</span>
-                <p className="text-sm text-[var(--color-text-secondary)]">お得情報</p>
+                <p className="text-sm text-[var(--color-text-secondary)]">{t("お得情報")}</p>
                 <p className="text-xl font-bold text-[var(--color-text-primary)]">
                   {dealCount}
-                  <span className="text-sm font-normal text-[var(--color-text-secondary)] ml-1">サイト</span>
+                  <span className="text-sm font-normal text-[var(--color-text-secondary)] ml-1">{t("サイト")}</span>
                 </p>
               </button>
             )}
@@ -210,14 +212,14 @@ export default function Dashboard() {
               style={{ backgroundColor: "var(--color-bg-card)" }}
             >
               <span className="text-2xl block mb-1">💰</span>
-              <p className="text-sm text-[var(--color-text-secondary)]">今月の出費</p>
+              <p className="text-sm text-[var(--color-text-secondary)]">{t("今月の出費")}</p>
               <p className="text-xl font-bold text-[var(--color-text-primary)]">{formatYen(expenses.total)}</p>
               {expenses.previous.total > 0 && expenses.change.amount !== 0 && (
                 <p
                   className="text-xs"
                   style={{ color: expenses.change.amount > 0 ? "var(--color-warning)" : "var(--color-success)" }}
                 >
-                  {expenses.change.amount > 0 ? "↑" : "↓"} 前月比 {expenses.change.amount > 0 ? "+" : "−"}
+                  {expenses.change.amount > 0 ? "↑" : "↓"} {t("前月比")} {expenses.change.amount > 0 ? "+" : "−"}
                   {formatYen(Math.abs(expenses.change.amount))}
                 </p>
               )}
@@ -230,18 +232,18 @@ export default function Dashboard() {
                 style={{ backgroundColor: "var(--color-bg-card)" }}
               >
                 <span className="text-2xl block mb-1">📊</span>
-                <p className="text-sm text-[var(--color-text-secondary)]">備蓄の充足率</p>
+                <p className="text-sm text-[var(--color-text-secondary)]">{t("備蓄の充足率")}</p>
                 {sufficiency.overall ? (
                   <>
                     <p className="text-xl font-bold" style={{ color: levelColor(sufficiency.overall.ratio) }}>
                       {percent(sufficiency.overall.ratio)}%
                     </p>
                     <p className="text-xs text-[var(--color-text-secondary)]">
-                      {Math.round(sufficiency.overall.days_covered * 10) / 10}日分
+                      {t("{days}日分", { days: Math.round(sufficiency.overall.days_covered * 10) / 10 })}
                     </p>
                   </>
                 ) : (
-                  <p className="text-sm text-[var(--color-text-secondary)]">未計算</p>
+                  <p className="text-sm text-[var(--color-text-secondary)]">{t("未計算")}</p>
                 )}
               </button>
             )}
@@ -252,7 +254,7 @@ export default function Dashboard() {
                 style={{ backgroundColor: "var(--color-bg-card)" }}
               >
                 <span className="text-2xl block mb-1">🎒</span>
-                <p className="text-sm text-[var(--color-text-secondary)]">避難袋</p>
+                <p className="text-sm text-[var(--color-text-secondary)]">{t("避難袋")}</p>
                 <p className="text-xl font-bold text-[var(--color-text-primary)]">
                   {checklist.checked}/{checklist.total}
                 </p>
@@ -266,9 +268,9 @@ export default function Dashboard() {
             style={{ backgroundColor: "var(--color-bg-card)" }}
           >
             <span className="text-2xl block mb-1">📝</span>
-            <p className="text-sm text-[var(--color-text-secondary)]">買い物メモ</p>
+            <p className="text-sm text-[var(--color-text-secondary)]">{t("買い物メモ")}</p>
             <p className="text-xl font-bold text-[var(--color-text-primary)]">
-              {shoppingCount}<span className="text-sm font-normal text-[var(--color-text-secondary)] ml-1">件</span>
+              {shoppingCount}<span className="text-sm font-normal text-[var(--color-text-secondary)] ml-1">{t("件")}</span>
             </p>
           </button>
             )}
@@ -278,7 +280,7 @@ export default function Dashboard() {
       {/* Category overview */}
       <section>
         <h2 className="text-sm font-bold text-[var(--color-text-secondary)] mb-3">
-          📦 カテゴリ概要
+          {t("📦 カテゴリ概要")}
         </h2>
         {categories.length === 0 ? (
           <div
@@ -286,13 +288,13 @@ export default function Dashboard() {
             style={{ backgroundColor: "var(--color-bg-card)" }}
           >
             <p className="text-[var(--color-text-secondary)]">
-              カテゴリがありません
+              {t("カテゴリがありません")}
             </p>
             <button
               onClick={() => navigate("/categories")}
               className="mt-3 text-sm text-[var(--color-accent)] hover:underline"
             >
-              カテゴリを追加する →
+              {t("カテゴリを追加する →")}
             </button>
           </div>
         ) : (
@@ -306,12 +308,12 @@ export default function Dashboard() {
               >
                 <span className="text-3xl block mb-2">{cat.icon}</span>
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  {cat.name}
+                  {label(cat.name)}
                 </p>
                 <p className="text-xl font-bold text-[var(--color-text-primary)]">
                   {cat.item_count ?? 0}
                   <span className="text-sm font-normal text-[var(--color-text-secondary)] ml-1">
-                    個
+                    {t("個")}
                   </span>
                 </p>
               </button>

@@ -43,6 +43,6 @@ export async function syncOfflineSupport(enabled: boolean): Promise<void> {
     const names = await caches.keys();
     await Promise.all(names.filter((n) => n.startsWith(CACHE_PREFIX)).map((n) => caches.delete(n)));
   } catch (err) {
-    console.warn("オフライン対応の設定に失敗しました", err);
+    console.warn("オフライン対応の設定に失敗しました", err); // i18n-ignore: 開発者向けのログ
   }
 }

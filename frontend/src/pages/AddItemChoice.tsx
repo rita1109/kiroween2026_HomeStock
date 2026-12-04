@@ -1,12 +1,14 @@
 import { useNavigate } from "react-router-dom";
 import KiroCharacter from "../components/KiroCharacter";
 import { useKiroCostume } from "../hooks/useKiroCostume";
+import { useT } from "../i18n";
 
 /**
  * アイテム追加方法の選択画面（設計書ワイヤーフレーム準拠）
  * 「📸 撮影で追加」or「✏️ 手入力で追加」
  */
 export default function AddItemChoice() {
+  const t = useT();
   const navigate = useNavigate();
   const { costume } = useKiroCostume();
 
@@ -16,12 +18,12 @@ export default function AddItemChoice() {
         <button
           onClick={() => navigate(-1)}
           className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-          aria-label="戻る"
+          aria-label={t("戻る")}
         >
-          ← 戻る
+          {t("← 戻る")}
         </button>
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          アイテム追加
+          {t("アイテム追加")}
         </h1>
       </div>
 
@@ -32,7 +34,7 @@ export default function AddItemChoice() {
       >
         <KiroCharacter costume={costume} size={44} />
         <p className="text-sm text-[var(--color-text-primary)]">
-          どうやって追加する？
+          {t("どうやって追加する？")}
         </p>
       </div>
 
@@ -44,10 +46,10 @@ export default function AddItemChoice() {
       >
         <span className="text-3xl block mb-2">📸</span>
         <p className="text-lg font-bold text-[var(--color-text-primary)]">
-          撮影で追加
+          {t("撮影で追加")}
         </p>
         <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-          レシートや商品を撮るだけ！
+          {t("レシートや商品を撮るだけ！")}
         </p>
       </button>
 
@@ -59,10 +61,10 @@ export default function AddItemChoice() {
       >
         <span className="text-3xl block mb-2">✏️</span>
         <p className="text-lg font-bold text-[var(--color-text-primary)]">
-          手入力で追加
+          {t("手入力で追加")}
         </p>
         <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-          自分で入力する
+          {t("自分で入力する")}
         </p>
       </button>
     </div>

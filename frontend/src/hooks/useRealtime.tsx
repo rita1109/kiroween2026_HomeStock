@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import { useAuth } from "./useAuth";
 import { useToast } from "../components/Toast";
+import { tr } from "../i18n";
 
 const REALTIME_EVENT = "homestock:realtime";
 
@@ -48,13 +49,13 @@ export function RealtimeBridge() {
 
         // 自分の操作ではトーストを出さない
         if (event === "item:created" && payload.created_by !== userIdRef.current) {
-          toastRef.current(`家族が「${String(payload.name)}」を在庫に追加しました`);
+          toastRef.current(tr("家族が「{name}」を在庫に追加しました", { name: String(payload.name) }));
         }
         if (event === "approval:created" && payload.by !== userIdRef.current) {
-          toastRef.current("家族から稟議が届きました。承認待ちを確認してください");
+          toastRef.current(tr("家族から稟議が届きました。承認待ちを確認してください"));
         }
         if (event === "shopping:created" && payload.added_by !== userIdRef.current) {
-          toastRef.current(`買い物メモに「${String(payload.name)}」が追加されました`);
+          toastRef.current(tr("買い物メモに「{name}」が追加されました", { name: String(payload.name) }));
         }
       });
     }

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Request } from "express";
 import pool from "../config/database.js";
-import { appConfig } from "../config/app-config.js";
+import { localizedConfig } from "../config/app-config.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
 import { idempotency } from "../middleware/idempotency.js";
@@ -51,7 +51,7 @@ async function listPayload(householdId: string, userId: string) {
   const items = requests.rows;
   const pendingForMe = items.filter((r) => r.status === "pending" && r.requested_by !== userId).length;
   const otherMembers = Number(members.rows[0].others);
-  const messages = appConfig.kiro.approvalScreens;
+  const messages = localizedConfig().kiro.approvalScreens;
   return {
     items,
     me: userId,
@@ -91,12 +91,19 @@ router.post(
          VALUES ($1, $2, $3, $4, $5)`,
         [req.householdId, req.userId, itemName, amount, reason]
       );
+      // 通知は、日本語と英語の両方の文を保存する（読む人の言語で選ぶ）
+      const requesterName = requester.rows[0]?.name;
       await client.query(
-        `INSERT INTO notifications (household_id, user_id, type, message)
-         SELECT $1, hm.user_id, 'approval', $2
+        `INSERT INTO notifications (household_id, user_id, type, message, message_en)
+         SELECT $1, hm.user_id, 'approval', $2, $3
          FROM household_members hm
-         WHERE hm.household_id = $1 AND hm.user_id <> $3`,
-        [req.householdId, `${requester.rows[0]?.name ?? "家族"}さんが「${itemName}」（${yen(amount)}）の購入を申請しました`, req.userId]
+         WHERE hm.household_id = $1 AND hm.user_id <> $4`,
+        [
+          req.householdId,
+          `${requesterName ?? "家族"}さんが「${itemName}」（${yen(amount)}）の購入を申請しました`,
+          `${requesterName ?? "A family member"} requested to buy "${itemName}" (${yen(amount)})`,
+          req.userId,
+        ]
       );
       await client.query("COMMIT");
     } catch (err) {
@@ -147,11 +154,19 @@ function decide(status: "approved" | "rejected") {
 
       const reviewer = await client.query("SELECT name FROM users WHERE id = $1", [req.userId]);
       const verdict = status === "approved" ? "承認" : "却下";
+      const verdictEn = status === "approved" ? "approved" : "rejected";
       const note = comment.value ? `（${comment.value}）` : "";
+      const noteEn = comment.value ? ` (${comment.value})` : "";
+      const reviewerName = reviewer.rows[0]?.name;
       await client.query(
-        `INSERT INTO notifications (household_id, user_id, type, message)
-         VALUES ($1, $2, 'approval_result', $3)`,
-        [req.householdId, decided.requested_by, `「${decided.item_name}」の購入が、${reviewer.rows[0]?.name ?? "家族"}さんに${verdict}されました${note}`]
+        `INSERT INTO notifications (household_id, user_id, type, message, message_en)
+         VALUES ($1, $2, 'approval_result', $3, $4)`,
+        [
+          req.householdId,
+          decided.requested_by,
+          `「${decided.item_name}」の購入が、${reviewerName ?? "家族"}さんに${verdict}されました${note}`,
+          `${reviewerName ?? "A family member"} ${verdictEn} your purchase of "${decided.item_name}"${noteEn}`,
+        ]
       );
       await client.query("COMMIT");
     } catch (err) {

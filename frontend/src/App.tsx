@@ -28,6 +28,7 @@ import QrScanner from "./pages/QrScanner";
 import Approvals from "./pages/Approvals";
 import NotFound from "./pages/NotFound";
 import { ToastProvider } from "./components/Toast";
+import { LanguageProvider } from "./i18n";
 
 /** 画面のルート。アプリ固有の画面は、config の機能フラグが有効なときだけ登録する */
 function AppRoutes() {
@@ -72,18 +73,20 @@ function AppRoutes() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppConfigProvider>
-      <AuthProvider>
-        <KiroCostumeProvider>
-          <ToastProvider>
-            <BrowserRouter>
-              <AppRoutes />
-              <HandoffNotice />
-            </BrowserRouter>
-          </ToastProvider>
-        </KiroCostumeProvider>
-      </AuthProvider>
-      </AppConfigProvider>
+      <LanguageProvider>
+        <AppConfigProvider>
+          <AuthProvider>
+            <KiroCostumeProvider>
+              <ToastProvider>
+                <BrowserRouter>
+                  <AppRoutes />
+                  <HandoffNotice />
+                </BrowserRouter>
+              </ToastProvider>
+            </KiroCostumeProvider>
+          </AuthProvider>
+        </AppConfigProvider>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

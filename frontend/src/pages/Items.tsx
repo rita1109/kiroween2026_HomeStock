@@ -4,8 +4,13 @@ import { getItems, deleteItem, type Item } from "../api/items";
 import { getCategories, type Category } from "../api/categories";
 import KiroLoading from "../components/KiroLoading";
 import { useRealtimeRefresh } from "../hooks/useRealtime";
+import { useLanguage, useT } from "../i18n";
+import { useDataLabel } from "../i18n/data-label";
 
 export default function Items() {
+  const t = useT();
+  const { lang } = useLanguage();
+  const label = useDataLabel();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryFilter = searchParams.get("category") || "";
@@ -24,7 +29,7 @@ export default function Items() {
       setItems(itemData);
       setCategories(catData);
     } catch {
-      setError("データの読み込みに失敗しました");
+      setError(t("データの読み込みに失敗しました"));
     } finally {
       setLoading(false);
     }
@@ -40,12 +45,12 @@ export default function Items() {
   useRealtimeRefresh("item:", loadData);
 
   const handleDelete = async (id: string) => {
-    if (!confirm("このアイテムを削除しますか？")) return;
+    if (!confirm(t("このアイテムを削除しますか？"))) return;
     try {
       await deleteItem(id);
       setItems((prev) => prev.filter((item) => item.id !== id));
     } catch {
-      setError("削除に失敗しました");
+      setError(t("削除に失敗しました"));
     }
   };
 
@@ -68,10 +73,10 @@ export default function Items() {
   const getExpiryLabel = (expiryDate?: string | null) => {
     if (!expiryDate) return null;
     const days = getDaysUntilExpiry(expiryDate);
-    if (days <= 0) return "期限切れ";
-    if (days === 1) return "明日まで";
-    if (days <= 3) return `あと${days}日`;
-    return new Date(expiryDate).toLocaleDateString("ja-JP");
+    if (days <= 0) return t("期限切れ");
+    if (days === 1) return t("明日まで");
+    if (days <= 3) return t("あと{days}日", { days });
+    return new Date(expiryDate).toLocaleDateString(lang === "en" ? "en-US" : "ja-JP");
   };
 
   if (loading) {
@@ -81,7 +86,7 @@ export default function Items() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-        在庫一覧
+        {t("在庫一覧")}
       </h1>
 
       {error && (
@@ -102,12 +107,12 @@ export default function Items() {
             }
           }}
           className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-          aria-label="カテゴリで絞り込み"
+          aria-label={t("カテゴリで絞り込み")}
         >
-          <option value="">すべてのカテゴリ</option>
+          <option value="">{t("すべてのカテゴリ")}</option>
           {categories.map((cat) => (
             <option key={cat.id} value={cat.id}>
-              {cat.icon} {cat.name}
+              {cat.icon} {label(cat.name)}
             </option>
           ))}
         </select>
@@ -120,13 +125,13 @@ export default function Items() {
           style={{ backgroundColor: "var(--color-bg-card)" }}
         >
           <p className="text-[var(--color-text-secondary)]">
-            アイテムがありません
+            {t("アイテムがありません")}
           </p>
           <button
             onClick={() => navigate("/items/new")}
             className="mt-3 text-sm text-[var(--color-accent)] hover:underline"
           >
-            アイテムを追加する →
+            {t("アイテムを追加する →")}
           </button>
         </div>
       ) : (
@@ -150,7 +155,7 @@ export default function Items() {
                   </p>
                   <div className="flex items-center gap-3 text-xs mt-1">
                     <span className="text-[var(--color-text-secondary)]">
-                      {item.category_name}
+                      {label(item.category_name)}
                     </span>
                     {item.expiry_date && (
                       <span style={getExpiryStyle(item.expiry_date)}>
@@ -173,7 +178,7 @@ export default function Items() {
                 <button
                   onClick={() => handleDelete(item.id)}
                   className="p-2 rounded-lg text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 transition-colors"
-                  aria-label={`${item.name}を削除`}
+                  aria-label={t("{name}を削除", { name: item.name })}
                 >
                   🗑️
                 </button>
@@ -188,9 +193,9 @@ export default function Items() {
         onClick={() => navigate("/items/new")}
         className="fixed bottom-24 right-4 w-14 h-14 rounded-full text-white text-2xl shadow-lg flex items-center justify-center transition-transform hover:scale-110"
         style={{ backgroundColor: "var(--color-accent-fill)" }}
-        aria-label="アイテムを追加"
+        aria-label={t("アイテムを追加")}
       >
-        ＋
+        {t("＋")}
       </button>
     </div>
   );

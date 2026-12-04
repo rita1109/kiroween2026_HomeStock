@@ -3,9 +3,12 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useAppConfig } from "../hooks/useAppConfig";
 import { ApiError } from "../api/client";
+import LanguageSwitch from "../components/LanguageSwitch";
+import { useT } from "../i18n";
 
 export default function Register() {
   const appConfig = useAppConfig();
+  const t = useT();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +33,7 @@ export default function Register() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "登録に失敗しました。入力内容を確認してください。"
+          : t("登録に失敗しました。入力内容を確認してください。")
       );
     } finally {
       setLoading(false);
@@ -46,13 +49,16 @@ export default function Register() {
         className="relative z-10 w-full max-w-sm rounded-2xl p-8 shadow-xl"
         style={{ backgroundColor: "var(--color-bg-card)" }}
       >
+        <div className="flex justify-end mb-2">
+          <LanguageSwitch />
+        </div>
         <div className="text-center mb-8">
           <span className="text-5xl block mb-3">{appConfig.appIcon}</span>
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
-            新規登録
+            {t("新規登録")}
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-            {appConfig.appName}に参加しよう
+            {t("{name}に参加しよう", { name: appConfig.appName })}
           </p>
         </div>
 
@@ -68,7 +74,7 @@ export default function Register() {
               htmlFor="name"
               className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
             >
-              名前
+              {t("名前")}
             </label>
             <input
               id="name"
@@ -77,7 +83,7 @@ export default function Register() {
               onChange={(e) => setName(e.target.value)}
               required
               className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] transition-shadow"
-              placeholder="表示名"
+              placeholder={t("表示名")}
               autoComplete="name"
             />
           </div>
@@ -87,7 +93,7 @@ export default function Register() {
               htmlFor="email"
               className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
             >
-              メールアドレス
+              {t("メールアドレス")}
             </label>
             <input
               id="email"
@@ -106,7 +112,7 @@ export default function Register() {
               htmlFor="password"
               className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
             >
-              パスワード
+              {t("パスワード")}
             </label>
             <input
               id="password"
@@ -116,7 +122,7 @@ export default function Register() {
               required
               minLength={8}
               className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] transition-shadow"
-              placeholder="8文字以上"
+              placeholder={t("8文字以上")}
               autoComplete="new-password"
             />
           </div>
@@ -134,17 +140,17 @@ export default function Register() {
               (e.currentTarget.style.backgroundColor = "var(--color-accent-fill)")
             }
           >
-            {loading ? "登録中..." : "登録する"}
+            {loading ? t("登録中...") : t("登録する")}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-[var(--color-text-secondary)]">
-          すでにアカウントをお持ちの方は{" "}
+          {t("すでにアカウントをお持ちの方は")}{" "}
           <Link
             to={`/login${redirect !== "/" ? `?redirect=${encodeURIComponent(redirect)}` : ""}`}
             className="text-[var(--color-accent)] hover:underline font-medium"
           >
-            ログイン
+            {t("ログイン")}
           </Link>
         </p>
       </div>

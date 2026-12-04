@@ -3,6 +3,7 @@ import { startHandoff } from "../api/auth";
 import { ApiError } from "../api/client";
 import { buildHandoffUrl } from "../lib/handoff";
 import type { RelatedApp } from "../config/app-config";
+import { getLanguage, tr } from "../i18n";
 
 /**
  * 同じアカウントのまま、別のアプリ（おうちストック ⇄ 防災）へ移る。
@@ -18,9 +19,9 @@ export function useSwitchApp() {
     setError("");
     try {
       const { code } = await startHandoff(app.appId);
-      window.location.href = buildHandoffUrl(app.url, window.location.hostname, code);
+      window.location.href = buildHandoffUrl(app.url, window.location.hostname, code, getLanguage());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "移動できませんでした。もう一度お試しください");
+      setError(err instanceof ApiError ? err.message : tr("移動できませんでした。もう一度お試しください"));
       setSwitchingTo(null);
     }
   }, [switchingTo]);

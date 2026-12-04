@@ -8,6 +8,7 @@ import { useToast } from "../components/Toast";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { useRealtimeRefresh } from "../hooks/useRealtime";
 import { generateIdempotencyKey } from "../lib/idempotency";
+import { getLanguage, useT } from "../i18n";
 
 type Tab = "request" | "pending" | "history";
 
@@ -15,14 +16,15 @@ const inputClass =
   "w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]";
 
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
-const dateText = (iso: string) => new Date(iso).toLocaleDateString("ja-JP");
+const dateText = (iso: string) => new Date(iso).toLocaleDateString(getLanguage() === "en" ? "en-US" : "ja-JP");
 
 /** 状態のバッジ。色だけに頼らず、記号と文字も付ける */
 function StatusBadge({ status }: { status: Approval["status"] }) {
+  const t = useT();
   const map = {
-    pending: { icon: "⏳", label: "保留中", color: "var(--color-warning)" },
-    approved: { icon: "✅", label: "承認済み", color: "var(--color-success)" },
-    rejected: { icon: "❌", label: "却下", color: "var(--color-danger)" },
+    pending: { icon: "⏳", label: t("保留中"), color: "var(--color-warning)" },
+    approved: { icon: "✅", label: t("承認済み"), color: "var(--color-success)" },
+    rejected: { icon: "❌", label: t("却下"), color: "var(--color-danger)" },
   } as const;
   const s = map[status];
   return (
@@ -33,6 +35,7 @@ function StatusBadge({ status }: { status: Approval["status"] }) {
 }
 
 export default function Approvals() {
+  const t = useT();
   const navigate = useNavigate();
   const { costume } = useKiroCostume();
   const { showToast } = useToast();
@@ -61,7 +64,7 @@ export default function Approvals() {
       // 最初の表示だけ、承認待ちがあれば、そのタブを開く
       setTab((current) => current ?? (next.pending_for_me > 0 ? "pending" : "request"));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "稟議の読み込みに失敗しました");
+      setError(err instanceof ApiError ? err.message : t("稟議の読み込みに失敗しました"));
     }
   };
 
@@ -91,22 +94,22 @@ export default function Approvals() {
     e.preventDefault();
     const ok = await run(
       () => createApproval({ item_name: itemName.trim(), amount: Number(amount), reason: reason.trim() }, idempotencyKeyRef.current),
-      "申請に失敗しました"
+      t("申請に失敗しました")
     );
     if (ok) {
       setItemName("");
       setAmount("");
       setReason("");
       idempotencyKeyRef.current = generateIdempotencyKey();
-      showToast("申請しました。家族の承認を待ちます");
+      showToast(t("申請しました。家族の承認を待ちます"));
       setTab("history");
     }
   };
 
   const handleDecide = async (approval: Approval, decision: "approve" | "reject") => {
-    const ok = await run(() => decideApproval(approval.id, decision, comments[approval.id]?.trim()), "操作に失敗しました");
+    const ok = await run(() => decideApproval(approval.id, decision, comments[approval.id]?.trim()), t("操作に失敗しました"));
     if (ok) {
-      showToast(decision === "approve" ? "承認しました" : "却下しました");
+      showToast(decision === "approve" ? t("承認しました") : t("却下しました"));
       setComments((prev) => ({ ...prev, [approval.id]: "" }));
     }
   };
@@ -115,14 +118,14 @@ export default function Approvals() {
 
   const pending = data?.items.filter((a) => a.status === "pending" && a.requested_by !== data.me) ?? [];
   const tabs: { id: Tab; label: string }[] = [
-    { id: "request", label: "申請する" },
-    { id: "pending", label: `承認待ち${pending.length > 0 ? `（${pending.length}）` : ""}` },
-    { id: "history", label: "履歴" },
+    { id: "request", label: t("申請する") },
+    { id: "pending", label: pending.length > 0 ? t("承認待ち（{count}）", { count: pending.length }) : t("承認待ち") },
+    { id: "history", label: t("履歴") },
   ];
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[var(--color-text-primary)]">📋 稟議</h1>
+      <h1 className="text-xl font-bold text-[var(--color-text-primary)]">📋 {t("稟議")}</h1>
 
       {error && (
         <div className="p-3 rounded-xl bg-[var(--color-danger)]/10 border border-[var(--color-danger)]/30" role="alert">
@@ -135,30 +138,30 @@ export default function Approvals() {
       {data && data.other_members === 0 && (
         <div className="p-3 rounded-xl border border-[var(--color-warning)]/50" style={{ backgroundColor: "var(--color-bg-card)" }}>
           <p className="text-sm text-[var(--color-warning)]">
-            承認できる家族がいません。申請は保留のまま残ります。先に、家族を招待してください。
+            {t("承認できる家族がいません。申請は保留のまま残ります。先に、家族を招待してください。")}
           </p>
           <button onClick={() => navigate("/family")} className="mt-2 text-sm font-bold text-[var(--color-accent)] hover:underline">
-            家族を招待する →
+            {t("家族を招待する →")}
           </button>
         </div>
       )}
 
       {/* タブ */}
       <div role="tablist" className="grid grid-cols-3 gap-2">
-        {tabs.map((t) => (
+        {tabs.map((tabItem) => (
           <button
-            key={t.id}
+            key={tabItem.id}
             role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
+            aria-selected={tab === tabItem.id}
+            onClick={() => setTab(tabItem.id)}
             className="py-2.5 rounded-xl text-sm font-bold border transition-colors"
             style={{
-              backgroundColor: tab === t.id ? "var(--color-accent-fill)" : "transparent",
-              color: tab === t.id ? "#fff" : "var(--color-text-primary)",
+              backgroundColor: tab === tabItem.id ? "var(--color-accent-fill)" : "transparent",
+              color: tab === tabItem.id ? "#fff" : "var(--color-text-primary)",
               borderColor: "var(--color-accent)",
             }}
           >
-            {t.label}
+            {tabItem.label}
           </button>
         ))}
       </div>
@@ -168,21 +171,21 @@ export default function Approvals() {
         <form onSubmit={handleSubmit} className="rounded-xl p-4 space-y-3" style={{ backgroundColor: "var(--color-bg-card)" }}>
           <div>
             <label htmlFor="ap-item" className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1">
-              品名
+              {t("品名")}
             </label>
-            <input id="ap-item" className={inputClass} value={itemName} onChange={(e) => setItemName(e.target.value)} maxLength={100} required placeholder="例: ドラム式洗濯機" />
+            <input id="ap-item" className={inputClass} value={itemName} onChange={(e) => setItemName(e.target.value)} maxLength={100} required placeholder={t("例: ドラム式洗濯機")} />
           </div>
           <div>
             <label htmlFor="ap-amount" className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1">
-              予定金額（円）
+              {t("予定金額（円）")}
             </label>
             <input id="ap-amount" className={inputClass} type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} required placeholder="150000" />
           </div>
           <div>
             <label htmlFor="ap-reason" className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1">
-              購入の理由
+              {t("購入の理由")}
             </label>
-            <textarea id="ap-reason" className={`${inputClass} min-h-24`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} required placeholder="なぜ必要か、いつまでに必要かなど" />
+            <textarea id="ap-reason" className={`${inputClass} min-h-24`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} required placeholder={t("なぜ必要か、いつまでに必要かなど")} />
           </div>
           <button
             type="submit"
@@ -190,7 +193,7 @@ export default function Approvals() {
             className="w-full py-3 rounded-xl font-bold text-white disabled:opacity-50"
             style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
-            申請する
+            {t("申請する")}
           </button>
         </form>
       )}
@@ -200,7 +203,7 @@ export default function Approvals() {
         <div className="space-y-3">
           {pending.length === 0 && (
             <p className="rounded-xl p-6 text-center text-sm text-[var(--color-text-secondary)]" style={{ backgroundColor: "var(--color-bg-card)" }}>
-              承認待ちの申請はありません
+              {t("承認待ちの申請はありません")}
             </p>
           )}
           {pending.map((a) => (
@@ -209,19 +212,19 @@ export default function Approvals() {
                 <div className="min-w-0">
                   <h2 className="font-bold text-[var(--color-text-primary)] break-words">{a.item_name}</h2>
                   <p className="text-xs text-[var(--color-text-secondary)]">
-                    {a.requested_by_name}さん ・ {dateText(a.created_at)}
+                    {t("{name}さん ・ {date}", { name: a.requested_by_name, date: dateText(a.created_at) })}
                   </p>
                 </div>
                 <p className="text-lg font-bold text-[var(--color-text-primary)] shrink-0">{yen(a.amount)}</p>
               </div>
               <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap break-words">{a.reason}</p>
               <label className="sr-only" htmlFor={`comment-${a.id}`}>
-                コメント（任意）
+                {t("コメント（任意）")}
               </label>
               <input
                 id={`comment-${a.id}`}
                 className={inputClass}
-                placeholder="コメント（任意）"
+                placeholder={t("コメント（任意）")}
                 maxLength={500}
                 value={comments[a.id] ?? ""}
                 onChange={(e) => setComments((prev) => ({ ...prev, [a.id]: e.target.value }))}
@@ -233,7 +236,7 @@ export default function Approvals() {
                   className="py-2.5 rounded-xl font-bold border disabled:opacity-50"
                   style={{ color: "var(--color-danger)", borderColor: "var(--color-danger)" }}
                 >
-                  却下
+                  {t("却下")}
                 </button>
                 <button
                   onClick={() => handleDecide(a, "approve")}
@@ -241,7 +244,7 @@ export default function Approvals() {
                   className="py-2.5 rounded-xl font-bold text-white disabled:opacity-50"
                   style={{ backgroundColor: "var(--color-success-fill)" }}
                 >
-                  承認
+                  {t("承認")}
                 </button>
               </div>
             </article>
@@ -254,7 +257,7 @@ export default function Approvals() {
         <ul className="space-y-2">
           {data?.items.length === 0 && (
             <li className="rounded-xl p-6 text-center text-sm text-[var(--color-text-secondary)]" style={{ backgroundColor: "var(--color-bg-card)" }}>
-              申請はまだありません
+              {t("申請はまだありません")}
             </li>
           )}
           {data?.items.map((a) => {
@@ -269,7 +272,11 @@ export default function Approvals() {
                   <span className="min-w-0">
                     <span className="block font-medium text-[var(--color-text-primary)] break-words">{a.item_name}</span>
                     <span className="block text-xs text-[var(--color-text-secondary)]">
-                      {a.requested_by === data.me ? "自分" : `${a.requested_by_name}さん`} ・ {dateText(a.created_at)} ・ {yen(a.amount)}
+                      {t("{who} ・ {date} ・ {amount}", {
+                        who: a.requested_by === data.me ? t("自分") : t("{name}さん", { name: a.requested_by_name }),
+                        date: dateText(a.created_at),
+                        amount: yen(a.amount),
+                      })}
                     </span>
                   </span>
                   <StatusBadge status={a.status} />
@@ -277,15 +284,15 @@ export default function Approvals() {
                 {open && (
                   <div className="px-4 pb-4 space-y-2 text-sm border-t border-[var(--color-bg-secondary)] pt-3">
                     <p>
-                      <span className="text-[var(--color-text-secondary)]">理由: </span>
+                      <span className="text-[var(--color-text-secondary)]">{t("理由: ")}</span>
                       <span className="text-[var(--color-text-primary)] whitespace-pre-wrap break-words">{a.reason}</span>
                     </p>
                     {a.status !== "pending" && (
                       <p>
                         <span className="text-[var(--color-text-secondary)]">
-                          {a.reviewed_by_name ?? "家族"}さん（{a.reviewed_at ? dateText(a.reviewed_at) : ""}）:{" "}
+                          {t("{name}さん（{date}）:", { name: a.reviewed_by_name ?? t("家族"), date: a.reviewed_at ? dateText(a.reviewed_at) : "" })}{" "}
                         </span>
-                        <span className="text-[var(--color-text-primary)] whitespace-pre-wrap break-words">{a.review_comment ?? "コメントなし"}</span>
+                        <span className="text-[var(--color-text-primary)] whitespace-pre-wrap break-words">{a.review_comment ?? t("コメントなし")}</span>
                       </p>
                     )}
                   </div>

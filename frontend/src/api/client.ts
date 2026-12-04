@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getLanguage, tr } from "../i18n";
 
 /**
  * 構造化APIエラー（BudgetApp の ApiError パターン）
@@ -27,6 +28,8 @@ client.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  // サーバーが返すセリフ・通知・エラーの言語（日本語 / 英語）
+  config.headers["Accept-Language"] = getLanguage();
   return config;
 });
 
@@ -70,11 +73,11 @@ client.interceptors.response.use(
     // オフライン中の案内。閲覧はできるが、登録・編集・削除などは、通信が戻ってからになる
     const isRead = (error.config?.method ?? "get").toLowerCase() === "get";
     const offline = typeof navigator !== "undefined" && !navigator.onLine;
-    let fallback = "通信できませんでした。接続を確認してから、もう一度お試しください。";
+    let fallback = tr("通信できませんでした。接続を確認してから、もう一度お試しください。");
     if (offline || status === 0) {
       fallback = isRead
-        ? "通信できません。接続を確認してから、もう一度お試しください。"
-        : "オフラインのため操作できません。通信が戻ってからお試しください。";
+        ? tr("通信できません。接続を確認してから、もう一度お試しください。")
+        : tr("オフラインのため操作できません。通信が戻ってからお試しください。");
     }
     // 保存されていない画面を、オフラインで開いたとき（Service Worker が返す）
     const message = errInfo?.message ?? fallback;

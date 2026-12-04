@@ -15,10 +15,14 @@ import { useToast } from "../components/Toast";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { useRealtimeRefresh } from "../hooks/useRealtime";
 import { generateIdempotencyKey } from "../lib/idempotency";
+import { useT } from "../i18n";
+import { useDataLabel } from "../i18n/data-label";
 
 const NAME_MAX = 100;
 
 export default function Checklist() {
+  const t = useT();
+  const label = useDataLabel();
   const { costume } = useKiroCostume();
   const { showToast } = useToast();
   const [data, setData] = useState<ChecklistData | null>(null);
@@ -32,7 +36,7 @@ export default function Checklist() {
     try {
       setData(await getChecklist());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "チェックリストの読み込みに失敗しました");
+      setError(err instanceof ApiError ? err.message : t("チェックリストの読み込みに失敗しました"));
     }
   };
 
@@ -61,28 +65,28 @@ export default function Checklist() {
     e.preventDefault();
     const name = newName.trim();
     if (!name) return;
-    const ok = await run(() => addChecklistItem(name, idempotencyKeyRef.current), "追加に失敗しました");
+    const ok = await run(() => addChecklistItem(name, idempotencyKeyRef.current), t("追加に失敗しました"));
     if (ok) {
       setNewName("");
       idempotencyKeyRef.current = generateIdempotencyKey();
-      showToast("追加しました");
+      showToast(t("追加しました"));
     }
   };
 
   const handleToggle = (item: ChecklistItem) =>
-    run(() => setChecklistItemChecked(item.id, !item.is_checked), "更新に失敗しました");
+    run(() => setChecklistItemChecked(item.id, !item.is_checked), t("更新に失敗しました"));
 
   const handleDelete = async (item: ChecklistItem) => {
-    if (!confirm(`「${item.name}」を削除しますか？`)) return;
-    const ok = await run(() => deleteChecklistItem(item.id), "削除に失敗しました");
-    if (ok) showToast("削除しました");
+    if (!confirm(t("「{name}」を削除しますか？", { name: label(item.name) }))) return;
+    const ok = await run(() => deleteChecklistItem(item.id), t("削除に失敗しました"));
+    if (ok) showToast(t("削除しました"));
   };
 
   if (!data && !error) return <KiroLoading costume={costume} />;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[var(--color-text-primary)]">🎒 避難袋チェックリスト</h1>
+      <h1 className="text-xl font-bold text-[var(--color-text-primary)]">🎒 {t("避難袋チェックリスト")}</h1>
 
       {error && (
         <div className="p-3 rounded-xl bg-[var(--color-danger)]/10 border border-[var(--color-danger)]/30">
@@ -97,7 +101,7 @@ export default function Checklist() {
           {/* 達成率 */}
           <section className="rounded-xl p-4" style={{ backgroundColor: "var(--color-bg-card)" }}>
             <p className="text-center text-2xl font-bold text-[var(--color-text-primary)]">
-              {data.checked}/{data.total}（{percent(data.rate)}%）
+              {t("{checked}/{total}（{percent}%）", { checked: data.checked, total: data.total, percent: percent(data.rate) })}
             </p>
             <div
               className="h-2 rounded-full mt-3 overflow-hidden"
@@ -106,7 +110,7 @@ export default function Checklist() {
               aria-valuenow={percent(data.rate)}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="避難袋の準備の達成率"
+              aria-label={t("避難袋の準備の達成率")}
             >
               <div
                 className="h-full rounded-full"
@@ -125,10 +129,10 @@ export default function Checklist() {
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="持ち物を追加"
+              placeholder={t("持ち物を追加")}
               maxLength={NAME_MAX}
               className="flex-1 px-4 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-              aria-label="持ち物の名前"
+              aria-label={t("持ち物の名前")}
             />
             <button
               type="submit"
@@ -136,7 +140,7 @@ export default function Checklist() {
               className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-colors disabled:opacity-50"
               style={{ backgroundColor: "var(--color-accent-fill)" }}
             >
-              追加
+              {t("追加")}
             </button>
           </form>
 
@@ -153,7 +157,7 @@ export default function Checklist() {
                   disabled={busy}
                   role="checkbox"
                   aria-checked={item.is_checked}
-                  aria-label={`${item.name}${item.is_checked ? "のチェックを外す" : "をチェックする"}`}
+                  aria-label={item.is_checked ? t("{name}のチェックを外す", { name: label(item.name) }) : t("{name}をチェックする", { name: label(item.name) })}
                   className="w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors"
                   style={{
                     borderColor: "var(--color-accent)",
@@ -167,13 +171,13 @@ export default function Checklist() {
                     item.is_checked ? "line-through" : ""
                   }`}
                 >
-                  {item.name}
+                  {label(item.name)}
                 </p>
                 <button
                   onClick={() => handleDelete(item)}
                   disabled={busy}
                   className="p-2 rounded-lg text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 transition-colors shrink-0"
-                  aria-label={`${item.name}を削除`}
+                  aria-label={t("{name}を削除", { name: label(item.name) })}
                 >
                   🗑️
                 </button>

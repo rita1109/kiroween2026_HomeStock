@@ -9,6 +9,7 @@ import {
 import { getKiroSettings, updateKiroSettings } from "../api/kiro";
 import { useAuth } from "./useAuth";
 import type { Costume } from "../components/KiroCharacter";
+import { tr } from "../i18n";
 
 interface KiroCostumeContextValue {
   costume: Costume;
@@ -56,7 +57,7 @@ export function KiroCostumeProvider({ children }: { children: ReactNode }) {
     } catch {
       // 保存失敗時は元に戻す
       setCostumeState(costume);
-      throw new Error("設定の保存に失敗しました");
+      throw new Error(tr("設定の保存に失敗しました"));
     }
   }, [costume]);
 

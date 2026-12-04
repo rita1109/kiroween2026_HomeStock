@@ -1,4 +1,4 @@
-import { appConfig } from "../config/app-config.js";
+import { localizedConfig } from "../config/app-config.js";
 import { pickMessage } from "./template.js";
 
 /**
@@ -12,7 +12,7 @@ export function expenseMessage(
   summary: { total: number; count: number; previousTotal: number; changeAmount: number; changeRate: number | null },
   random?: () => number
 ): string | null {
-  const screens = appConfig.kiro.expenseScreens;
+  const screens = localizedConfig().kiro.expenseScreens;
   if (!screens) return null;
   if (summary.count === 0) return pickMessage(screens.empty, {}, random);
   if (summary.previousTotal === 0 || summary.changeRate === null) {

@@ -11,8 +11,10 @@ import { ApiError } from "../api/client";
 import KiroLoading from "../components/KiroLoading";
 import { useToast } from "../components/Toast";
 import { useRealtimeRefresh } from "../hooks/useRealtime";
+import { useT } from "../i18n";
 
 export default function ShoppingList() {
+  const t = useT();
   const { showToast } = useToast();
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +33,7 @@ export default function ShoppingList() {
       const message =
         err instanceof ApiError
           ? err.message
-          : "買い物メモの読み込みに失敗しました";
+          : t("買い物メモの読み込みに失敗しました");
       setError(message);
     } finally {
       setLoading(false);
@@ -57,10 +59,10 @@ export default function ShoppingList() {
       setItems((prev) => [created, ...prev]);
       setNewName("");
       setNewNote("");
-      showToast("追加しました");
+      showToast(t("追加しました"));
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : "追加に失敗しました";
+        err instanceof ApiError ? err.message : t("追加に失敗しました");
       setError(message);
     } finally {
       setAdding(false);
@@ -76,33 +78,33 @@ export default function ShoppingList() {
       setItems((prev) => prev.map((i) => (i.id === item.id ? updated : i)));
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : "更新に失敗しました";
+        err instanceof ApiError ? err.message : t("更新に失敗しました");
       setError(message);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("このメモを削除しますか？")) return;
+    if (!confirm(t("このメモを削除しますか？"))) return;
     try {
       await deleteShoppingItem(id);
       setItems((prev) => prev.filter((i) => i.id !== id));
-      showToast("削除しました");
+      showToast(t("削除しました"));
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : "削除に失敗しました";
+        err instanceof ApiError ? err.message : t("削除に失敗しました");
       setError(message);
     }
   };
 
   const handleClearDone = async () => {
-    if (!confirm("完了済みのメモをすべて削除しますか？")) return;
+    if (!confirm(t("完了済みのメモをすべて削除しますか？"))) return;
     try {
       await clearDoneItems();
       setItems((prev) => prev.filter((i) => i.status !== "done"));
-      showToast("完了済みをクリアしました");
+      showToast(t("完了済みをクリアしました"));
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : "クリアに失敗しました";
+        err instanceof ApiError ? err.message : t("クリアに失敗しました");
       setError(message);
     }
   };
@@ -117,7 +119,7 @@ export default function ShoppingList() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-        📝 買い物メモ
+        {t("📝 買い物メモ")}
       </h1>
 
       {error && (
@@ -137,10 +139,10 @@ export default function ShoppingList() {
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="アイテム名"
+            placeholder={t("アイテム名")}
             required
             className="flex-1 px-4 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-            aria-label="アイテム名"
+            aria-label={t("アイテム名")}
           />
           <button
             type="submit"
@@ -148,16 +150,16 @@ export default function ShoppingList() {
             className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-colors disabled:opacity-50"
             style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
-            追加
+            {t("追加")}
           </button>
         </div>
         <input
           type="text"
           value={newNote}
           onChange={(e) => setNewNote(e.target.value)}
-          placeholder="メモ（任意）"
+          placeholder={t("メモ（任意）")}
           className="w-full px-4 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-secondary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-          aria-label="メモ"
+          aria-label={t("メモ")}
         />
       </form>
 
@@ -168,7 +170,7 @@ export default function ShoppingList() {
           style={{ backgroundColor: "var(--color-bg-card)" }}
         >
           <p className="text-[var(--color-text-secondary)]">
-            買い物メモがありません
+            {t("買い物メモがありません")}
           </p>
         </div>
       ) : (
@@ -183,7 +185,7 @@ export default function ShoppingList() {
               <button
                 onClick={() => handleToggle(item)}
                 className="w-6 h-6 rounded-full border-2 border-[var(--color-accent)] flex items-center justify-center shrink-0 transition-colors"
-                aria-label={`${item.name}を完了にする`}
+                aria-label={t("{name}を完了にする", { name: item.name })}
               />
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-[var(--color-text-primary)] truncate">
@@ -203,7 +205,7 @@ export default function ShoppingList() {
               <button
                 onClick={() => handleDelete(item.id)}
                 className="p-2 rounded-lg text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 transition-colors shrink-0"
-                aria-label={`${item.name}を削除`}
+                aria-label={t("{name}を削除", { name: item.name })}
               >
                 🗑️
               </button>
@@ -221,7 +223,7 @@ export default function ShoppingList() {
                 onClick={() => handleToggle(item)}
                 className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors"
                 style={{ backgroundColor: "var(--color-accent-fill)" }}
-                aria-label={`${item.name}を未完了に戻す`}
+                aria-label={t("{name}を未完了に戻す", { name: item.name })}
               >
                 <span className="text-white text-xs">✓</span>
               </button>
@@ -243,7 +245,7 @@ export default function ShoppingList() {
               <button
                 onClick={() => handleDelete(item.id)}
                 className="p-2 rounded-lg text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 transition-colors shrink-0"
-                aria-label={`${item.name}を削除`}
+                aria-label={t("{name}を削除", { name: item.name })}
               >
                 🗑️
               </button>
@@ -262,7 +264,7 @@ export default function ShoppingList() {
             borderColor: "var(--color-danger)",
           }}
         >
-          完了済みをクリア（{doneItems.length}件）
+          {t("完了済みをクリア（{count}件）", { count: doneItems.length })}
         </button>
       )}
     </div>

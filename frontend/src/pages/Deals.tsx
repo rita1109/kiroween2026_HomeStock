@@ -14,11 +14,13 @@ import KiroLoading from "../components/KiroLoading";
 import { useToast } from "../components/Toast";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { generateIdempotencyKey } from "../lib/idempotency";
+import { useT } from "../i18n";
 
 const inputClass =
   "w-full px-4 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]";
 
 export default function Deals() {
+  const t = useT();
   const { costume } = useKiroCostume();
   const { showToast } = useToast();
   const [data, setData] = useState<DealSites | null>(null);
@@ -33,7 +35,7 @@ export default function Deals() {
   useEffect(() => {
     getDealSites()
       .then(setData)
-      .catch((err) => setError(err instanceof ApiError ? err.message : "お得情報の読み込みに失敗しました"));
+      .catch((err) => setError(err instanceof ApiError ? err.message : t("お得情報の読み込みに失敗しました")));
   }, []);
 
   const handleAdd = async (e: FormEvent) => {
@@ -49,23 +51,23 @@ export default function Deals() {
       setUrl("");
       setIcon("");
       idempotencyKeyRef.current = generateIdempotencyKey();
-      showToast("追加しました");
+      showToast(t("追加しました"));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "追加に失敗しました");
+      setError(err instanceof ApiError ? err.message : t("追加に失敗しました"));
     } finally {
       setBusy(false);
     }
   };
 
   const handleDelete = async (site: DealSite) => {
-    if (busy || !confirm(`「${site.name}」を削除しますか？`)) return;
+    if (busy || !confirm(t("「{name}」を削除しますか？", { name: site.name }))) return;
     setBusy(true);
     setError("");
     try {
       setData(await deleteDealSite(site.id));
-      showToast("削除しました");
+      showToast(t("削除しました"));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "削除に失敗しました");
+      setError(err instanceof ApiError ? err.message : t("削除に失敗しました"));
     } finally {
       setBusy(false);
     }
@@ -75,7 +77,7 @@ export default function Deals() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[var(--color-text-primary)]">🏷️ お得情報</h1>
+      <h1 className="text-xl font-bold text-[var(--color-text-primary)]">🏷️ {t("お得情報")}</h1>
 
       {error && (
         <div className="p-3 rounded-xl bg-[var(--color-danger)]/10 border border-[var(--color-danger)]/30">
@@ -95,17 +97,17 @@ export default function Deals() {
             placeholder="🛒"
             maxLength={8}
             className="w-16 px-2 py-2 rounded-xl text-center border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-            aria-label="アイコン（絵文字）"
+            aria-label={t("アイコン（絵文字）")}
           />
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="サイトの名前"
+            placeholder={t("サイトの名前")}
             maxLength={100}
             required
             className={inputClass}
-            aria-label="サイトの名前"
+            aria-label={t("サイトの名前")}
           />
         </div>
         <input
@@ -123,7 +125,7 @@ export default function Deals() {
           className="w-full py-2.5 rounded-xl text-sm font-bold text-white transition-colors disabled:opacity-50"
           style={{ backgroundColor: "var(--color-accent-fill)" }}
         >
-          追加
+          {t("追加")}
         </button>
       </form>
 
@@ -150,14 +152,14 @@ export default function Deals() {
               ) : (
                 <div className="flex-1 min-w-0 p-4">
                   <span className="block font-medium text-[var(--color-text-primary)] truncate">{site.name}</span>
-                  <span className="block text-xs text-[var(--color-danger)]">開けないURLです。削除してください</span>
+                  <span className="block text-xs text-[var(--color-danger)]">{t("開けないURLです。削除してください")}</span>
                 </div>
               )}
               <button
                 onClick={() => handleDelete(site)}
                 disabled={busy}
                 className="p-2 rounded-lg text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 transition-colors shrink-0"
-                aria-label={`${site.name}を削除`}
+                aria-label={t("{name}を削除", { name: site.name })}
               >
                 🗑️
               </button>

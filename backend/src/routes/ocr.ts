@@ -6,6 +6,7 @@ import { fail, asyncHandler, AppError } from "../lib/errors.js";
 import { appConfig } from "../config/app-config.js";
 import pool from "../config/database.js";
 import { parseReceiptText } from "../lib/receipt-parser.js";
+import { translateMessage } from "../lib/server-messages.js";
 import {
   MAX_CORRECTIONS_PER_HOUSEHOLD,
   applyCorrections,
@@ -226,11 +227,13 @@ router.post(
       const items = await withLearning(parseReceiptText(text, appConfig.categories), req.householdId!);
       send({ type: "result", items });
     } catch (err) {
+      // 流れてくる応答は res.json を通らないので、英語のときは、ここで英語にする
+      const localize = (message: string) => (req.lang === "en" ? translateMessage(message) : message);
       if (err instanceof AppError) {
-        send({ type: "error", code: err.code, message: err.message });
+        send({ type: "error", code: err.code, message: localize(err.message) });
       } else {
         console.error("OCR error:", err);
-        send({ type: "error", code: "INTERNAL", message: "文字の読み取りに失敗しました。もう一度お試しください" });
+        send({ type: "error", code: "INTERNAL", message: localize("文字の読み取りに失敗しました。もう一度お試しください") });
       }
     } finally {
       res.end();

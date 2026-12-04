@@ -6,6 +6,7 @@ import { appConfig } from "../config/app-config.js";
 import { generateNotifications } from "../lib/notifications.js";
 import { fail, asyncHandler } from "../lib/errors.js";
 import { fillTemplate } from "../lib/template.js";
+import { localizedConfig } from "../config/app-config.js";
 
 const router = Router();
 
@@ -67,7 +68,8 @@ router.get("/message", householdMiddleware, asyncHandler(async (req, res) => {
   // メッセージ生成前に通知を自動生成
   await generateNotifications(householdId);
 
-  const kiro = appConfig.kiro;
+  // セリフは、リクエストの言語の設定（英語のときは messages.en.json を重ねたもの）から選ぶ
+  const kiro = localizedConfig(req.lang).kiro;
   const alertRules = appConfig.alertRules;
 
   // 1. Check for items expiring within daysBeforeWarning days
@@ -173,13 +175,20 @@ router.get("/message", householdMiddleware, asyncHandler(async (req, res) => {
 
   // 4. If nothing else, return a time-based greeting or allGood message
   const hour = new Date().getHours();
+  const en = req.lang === "en";
   let timeGreetings: string[];
   if (hour >= 5 && hour < 12) {
-    timeGreetings = ["おはよう！今日の在庫をチェックしよう", "朝のうちに在庫確認しておこう！"];
+    timeGreetings = en
+      ? ["Good morning! Let's check your stock today", "Let's check your stock while it's still morning!"]
+      : ["おはよう！今日の在庫をチェックしよう", "朝のうちに在庫確認しておこう！"];
   } else if (hour >= 12 && hour < 18) {
-    timeGreetings = ["お昼だね！買い物の予定はある？", "午後も在庫管理がんばろう！"];
+    timeGreetings = en
+      ? ["Afternoon! Any shopping planned?", "Let's keep your stock tidy this afternoon!"]
+      : ["お昼だね！買い物の予定はある？", "午後も在庫管理がんばろう！"];
   } else {
-    timeGreetings = ["おつかれさま！明日の準備はOK？", "夜の在庫チェック、えらい！"];
+    timeGreetings = en
+      ? ["Good work today! Ready for tomorrow?", "Checking stock at night. Nice job!"]
+      : ["おつかれさま！明日の準備はOK？", "夜の在庫チェック、えらい！"];
   }
   const allMessages = [...timeGreetings, ...kiro.greetings, ...kiro.allGood];
   const message = allMessages[Math.floor(Math.random() * allMessages.length)];

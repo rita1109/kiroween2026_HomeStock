@@ -5,11 +5,13 @@ import { useAppConfig } from "../hooks/useAppConfig";
 import { RealtimeBridge } from "../hooks/useRealtime";
 import { useSwitchApp } from "../hooks/useSwitchApp";
 import OfflineBanner from "./OfflineBanner";
+import { useT } from "../i18n";
 
 export default function Layout() {
   const { user } = useAuth();
   const appConfig = useAppConfig();
   const navigate = useNavigate();
+  const t = useT();
   const { switchTo, switchingTo, error: switchError } = useSwitchApp();
 
   return (
@@ -36,17 +38,17 @@ export default function Layout() {
               onClick={() => switchTo(app)}
               disabled={switchingTo !== null}
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs border border-[var(--color-bg-secondary)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors disabled:opacity-50"
-              aria-label={`${app.appName}を開く`}
+              aria-label={t("{name}を開く", { name: app.appName })}
             >
               <span aria-hidden="true">{app.appIcon}</span>
-              <span className="hidden sm:inline">{app.appName}へ</span>
-              <span className="sm:hidden">切替</span>
+              <span className="hidden sm:inline">{t("{name}へ", { name: app.appName })}</span>
+              <span className="sm:hidden">{t("切替")}</span>
             </button>
           ))}
           <button
             onClick={() => navigate("/settings")}
             className="flex items-center gap-2 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-            aria-label="ユーザー設定"
+            aria-label={t("ユーザー設定")}
           >
             <span className="text-sm hidden sm:inline">{user?.name}</span>
             <span className="text-xl">👤</span>

@@ -7,8 +7,12 @@ import {
   type Category,
 } from "../api/categories";
 import KiroLoading from "../components/KiroLoading";
+import { useT } from "../i18n";
+import { useDataLabel } from "../i18n/data-label";
 
 export default function Categories() {
+  const t = useT();
+  const label = useDataLabel();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -28,7 +32,7 @@ export default function Categories() {
       const data = await getCategories();
       setCategories(data);
     } catch {
-      setError("カテゴリの読み込みに失敗しました");
+      setError(t("カテゴリの読み込みに失敗しました"));
     } finally {
       setLoading(false);
     }
@@ -48,7 +52,7 @@ export default function Categories() {
       setShowAdd(false);
       await loadCategories();
     } catch {
-      setError("カテゴリの追加に失敗しました");
+      setError(t("カテゴリの追加に失敗しました"));
     }
   };
 
@@ -59,17 +63,17 @@ export default function Categories() {
       setEditingId(null);
       await loadCategories();
     } catch {
-      setError("カテゴリの更新に失敗しました");
+      setError(t("カテゴリの更新に失敗しました"));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("このカテゴリを削除しますか？")) return;
+    if (!confirm(t("このカテゴリを削除しますか？"))) return;
     try {
       await deleteCategory(id);
       await loadCategories();
     } catch {
-      setError("カテゴリの削除に失敗しました");
+      setError(t("カテゴリの削除に失敗しました"));
     }
   };
 
@@ -87,14 +91,14 @@ export default function Categories() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          カテゴリ管理
+          {t("カテゴリ管理")}
         </h1>
         <button
           onClick={() => setShowAdd(!showAdd)}
           className="px-4 py-2 rounded-xl text-sm font-bold text-white transition-colors"
           style={{ backgroundColor: "var(--color-accent-fill)" }}
         >
-          {showAdd ? "キャンセル" : "＋ 追加"}
+          {showAdd ? t("キャンセル") : t("＋ 追加")}
         </button>
       </div>
 
@@ -118,16 +122,16 @@ export default function Categories() {
               onChange={(e) => setNewIcon(e.target.value)}
               placeholder="📁"
               className="w-16 px-3 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] text-center focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-              aria-label="アイコン"
+              aria-label={t("アイコン")}
             />
             <input
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="カテゴリ名"
+              placeholder={t("カテゴリ名")}
               required
               className="flex-1 px-4 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-              aria-label="カテゴリ名"
+              aria-label={t("カテゴリ名")}
             />
           </div>
           <button
@@ -135,7 +139,7 @@ export default function Categories() {
             className="w-full py-2 rounded-xl font-bold text-white text-sm transition-colors"
             style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
-            追加する
+            {t("追加する")}
           </button>
         </form>
       )}
@@ -147,7 +151,7 @@ export default function Categories() {
           style={{ backgroundColor: "var(--color-bg-card)" }}
         >
           <p className="text-[var(--color-text-secondary)]">
-            カテゴリがありません
+            {t("カテゴリがありません")}
           </p>
         </div>
       ) : (
@@ -166,14 +170,14 @@ export default function Categories() {
                       value={editIcon}
                       onChange={(e) => setEditIcon(e.target.value)}
                       className="w-16 px-3 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] text-center focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-                      aria-label="アイコン"
+                      aria-label={t("アイコン")}
                     />
                     <input
                       type="text"
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       className="flex-1 px-4 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-                      aria-label="カテゴリ名"
+                      aria-label={t("カテゴリ名")}
                     />
                   </div>
                   <div className="flex gap-2">
@@ -182,13 +186,13 @@ export default function Categories() {
                       className="flex-1 py-2 rounded-xl text-sm font-bold text-white"
                       style={{ backgroundColor: "var(--color-success)" }}
                     >
-                      保存
+                      {t("保存")}
                     </button>
                     <button
                       onClick={() => setEditingId(null)}
                       className="flex-1 py-2 rounded-xl text-sm font-bold text-[var(--color-text-secondary)] border border-[var(--color-bg-secondary)]"
                     >
-                      キャンセル
+                      {t("キャンセル")}
                     </button>
                   </div>
                 </div>
@@ -197,23 +201,23 @@ export default function Categories() {
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">{cat.icon}</span>
                     <span className="font-medium text-[var(--color-text-primary)]">
-                      {cat.name}
+                      {label(cat.name)}
                     </span>
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => startEdit(cat)}
                       className="px-3 py-1.5 rounded-lg text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] border border-[var(--color-bg-secondary)] transition-colors"
-                      aria-label={`${cat.name}を編集`}
+                      aria-label={t("{name}を編集", { name: label(cat.name) })}
                     >
-                      編集
+                      {t("編集")}
                     </button>
                     <button
                       onClick={() => handleDelete(cat.id)}
                       className="px-3 py-1.5 rounded-lg text-sm text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 border border-[var(--color-danger)]/30 transition-colors"
-                      aria-label={`${cat.name}を削除`}
+                      aria-label={t("{name}を削除", { name: label(cat.name) })}
                     >
-                      削除
+                      {t("削除")}
                     </button>
                   </div>
                 </div>

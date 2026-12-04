@@ -22,6 +22,8 @@ export interface RelatedApp {
   appIcon: string;
   /** `{host}` を含むことがある。http(s) のみ */
   url: string;
+  /** 英語のアプリ名（相手の messages.en.json にあるとき） */
+  appNameEn?: string;
 }
 
 const APP_ID_PATTERN = /^[a-z0-9-]+$/;
@@ -74,11 +76,13 @@ export function loadRelatedApps(
     if (appId === ownAppId || !APP_ID_PATTERN.test(appId) || !urls[appId]) continue;
     const config = read(join(appsDir, appId, "config.json"));
     if (!config || typeof config.appName !== "string") continue;
+    const english = read(join(appsDir, appId, "messages.en.json"));
     result.push({
       appId,
       appName: config.appName,
       appIcon: typeof config.appIcon === "string" ? config.appIcon : "",
       url: urls[appId],
+      ...(typeof english?.appName === "string" ? { appNameEn: english.appName } : {}),
     });
   }
   return result;

@@ -14,8 +14,12 @@ import KiroLoading from "../components/KiroLoading";
 import { useAppConfig } from "../hooks/useAppConfig";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { approvalPath, shouldSuggestApproval } from "../lib/approval";
+import { useT } from "../i18n";
+import { useDataLabel } from "../i18n/data-label";
 
 export default function ItemForm() {
+  const t = useT();
+  const label = useDataLabel();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEditing = Boolean(id);
@@ -60,7 +64,7 @@ export default function ItemForm() {
           setMemo(item.memo || "");
         }
       } catch {
-        setError("データの読み込みに失敗しました");
+        setError(t("データの読み込みに失敗しました"));
       } finally {
         setLoading(false);
       }
@@ -96,7 +100,7 @@ export default function ItemForm() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("保存に失敗しました");
+        setError(t("保存に失敗しました"));
       }
       setSaving(false);
     }
@@ -112,12 +116,12 @@ export default function ItemForm() {
         <button
           onClick={() => navigate(-1)}
           className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-          aria-label="戻る"
+          aria-label={t("戻る")}
         >
-          ← 戻る
+          {t("← 戻る")}
         </button>
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          {isEditing ? "アイテム編集" : "アイテム追加"}
+          {isEditing ? t("アイテム編集") : t("アイテム追加")}
         </h1>
       </div>
 
@@ -138,7 +142,7 @@ export default function ItemForm() {
             htmlFor="itemName"
             className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
           >
-            アイテム名 <span className="text-[var(--color-danger)]">*</span>
+            {t("アイテム名")} <span className="text-[var(--color-danger)]">*</span>
           </label>
           <input
             id="itemName"
@@ -147,7 +151,7 @@ export default function ItemForm() {
             onChange={(e) => setName(e.target.value)}
             required
             className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-            placeholder="例: 牛乳"
+            placeholder={t("例: 牛乳")}
           />
         </div>
 
@@ -157,7 +161,7 @@ export default function ItemForm() {
             htmlFor="category"
             className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
           >
-            カテゴリ <span className="text-[var(--color-danger)]">*</span>
+            {t("カテゴリ")} <span className="text-[var(--color-danger)]">*</span>
           </label>
           <select
             id="category"
@@ -166,10 +170,10 @@ export default function ItemForm() {
             required
             className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
           >
-            <option value="">カテゴリを選択</option>
+            <option value="">{t("カテゴリを選択")}</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
-                {cat.icon} {cat.name}
+                {cat.icon} {label(cat.name)}
               </option>
             ))}
           </select>
@@ -181,7 +185,7 @@ export default function ItemForm() {
             htmlFor="quantity"
             className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
           >
-            数量 <span className="text-[var(--color-danger)]">*</span>
+            {t("数量")} <span className="text-[var(--color-danger)]">*</span>
           </label>
           <input
             id="quantity"
@@ -200,7 +204,7 @@ export default function ItemForm() {
             htmlFor="expiryDate"
             className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
           >
-            消費期限
+            {t("消費期限")}
           </label>
           <input
             id="expiryDate"
@@ -217,7 +221,7 @@ export default function ItemForm() {
             htmlFor="price"
             className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
           >
-            単価（円）<span className="font-normal">（1個あたり。出費は 単価 × 数量）</span>
+            {t("単価（円）")}<span className="font-normal">{t("（1個あたり。出費は 単価 × 数量）")}</span>
           </label>
           <input
             id="price"
@@ -240,7 +244,7 @@ export default function ItemForm() {
               className="w-full py-2.5 rounded-xl text-sm font-bold border transition-colors"
               style={{ color: "var(--color-accent)", borderColor: "var(--color-accent)" }}
             >
-              📋 稟議を出す（{(Number(price) * quantity).toLocaleString("ja-JP")}円）
+              {t("📋 稟議を出す（{amount}円）", { amount: (Number(price) * quantity).toLocaleString("ja-JP") })}
             </button>
           </div>
         )}
@@ -251,7 +255,7 @@ export default function ItemForm() {
             htmlFor="memo"
             className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1"
           >
-            メモ
+            {t("メモ")}
           </label>
           <textarea
             id="memo"
@@ -259,7 +263,7 @@ export default function ItemForm() {
             onChange={(e) => setMemo(e.target.value)}
             rows={3}
             className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] resize-none"
-            placeholder="自由にメモ"
+            placeholder={t("自由にメモ")}
           />
         </div>
 
@@ -271,14 +275,14 @@ export default function ItemForm() {
             className="flex-1 py-3 rounded-xl font-bold text-white transition-colors disabled:opacity-50"
             style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
-            {saving ? "保存中..." : "保存する"}
+            {saving ? t("保存中...") : t("保存する")}
           </button>
           <button
             type="button"
             onClick={() => navigate(-1)}
             className="flex-1 py-3 rounded-xl font-bold text-[var(--color-text-secondary)] border border-[var(--color-bg-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
           >
-            キャンセル
+            {t("キャンセル")}
           </button>
         </div>
       </form>
@@ -287,8 +291,8 @@ export default function ItemForm() {
         <KiroBubble
           message={
             isEditing
-              ? "更新できたよ！いい感じ 👍"
-              : "登録できたよ！ストックが増えたね ✨"
+              ? t("更新できたよ！いい感じ 👍")
+              : t("登録できたよ！ストックが増えたね ✨")
           }
         />
       )}

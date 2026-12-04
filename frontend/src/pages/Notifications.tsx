@@ -6,8 +6,11 @@ import {
 } from "../api/notifications";
 import KiroLoading from "../components/KiroLoading";
 import KiroCharacter from "../components/KiroCharacter";
+import { useLanguage, useT } from "../i18n";
 
 export default function Notifications() {
+  const t = useT();
+  const { lang } = useLanguage();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -17,7 +20,7 @@ export default function Notifications() {
       const data = await getNotifications();
       setNotifications(data);
     } catch {
-      setError("通知の読み込みに失敗しました");
+      setError(t("通知の読み込みに失敗しました"));
     } finally {
       setLoading(false);
     }
@@ -34,7 +37,7 @@ export default function Notifications() {
         prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
       );
     } catch {
-      setError("操作に失敗しました");
+      setError(t("操作に失敗しました"));
     }
   };
 
@@ -46,7 +49,7 @@ export default function Notifications() {
         prev.map((n) => ({ ...n, is_read: true }))
       );
     } catch {
-      setError("操作に失敗しました");
+      setError(t("操作に失敗しました"));
     }
   };
 
@@ -73,10 +76,10 @@ export default function Notifications() {
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffHours < 1) return "たった今";
-    if (diffHours < 24) return `${diffHours}時間前`;
-    if (diffDays < 7) return `${diffDays}日前`;
-    return date.toLocaleDateString("ja-JP");
+    if (diffHours < 1) return t("たった今");
+    if (diffHours < 24) return t("{count}時間前", { count: diffHours });
+    if (diffDays < 7) return t("{count}日前", { count: diffDays });
+    return date.toLocaleDateString(lang === "en" ? "en-US" : "ja-JP");
   };
 
   if (loading) {
@@ -89,14 +92,14 @@ export default function Notifications() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          通知
+          {t("通知")}
         </h1>
         {unreadCount > 0 && (
           <button
             onClick={handleMarkAllAsRead}
             className="text-sm text-[var(--color-accent)] hover:underline"
           >
-            すべて既読にする
+            {t("すべて既読にする")}
           </button>
         )}
       </div>
@@ -116,7 +119,7 @@ export default function Notifications() {
             <KiroCharacter size={48} />
           </div>
           <p className="text-[var(--color-text-secondary)]">
-            通知はありません
+            {t("通知はありません")}
           </p>
         </div>
       ) : (
@@ -134,7 +137,7 @@ export default function Notifications() {
                   ? "3px solid transparent"
                   : "3px solid var(--color-accent)",
               }}
-              aria-label={notif.is_read ? "既読" : "タップで既読にする"}
+              aria-label={notif.is_read ? t("既読") : t("タップで既読にする")}
             >
               <span className="text-xl shrink-0 mt-0.5">
                 {getTypeIcon(notif.type)}

@@ -57,6 +57,8 @@ export interface Notification {
   /** expiry / low_stock / reminder / approval / approval_result */
   type: string;
   message: string;
+  /** 英語版の文。null のとき（古い通知）は、英語でも message を使う。API は、言語に合わせて message に入れて返す */
+  message_en: string | null;
   is_read: boolean;
   created_at: Date;
   read_at: Date | null;

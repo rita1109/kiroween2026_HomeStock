@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Request } from "express";
 import pool from "../config/database.js";
-import { appConfig } from "../config/app-config.js";
+import { localizedConfig } from "../config/app-config.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
 import { idempotency } from "../middleware/idempotency.js";
@@ -38,7 +38,7 @@ async function listSites(householdId: string) {
   return {
     items: result.rows,
     kiro_message: pickMessage(
-      result.rows.length === 0 ? appConfig.kiro.dealScreens?.empty : appConfig.kiro.dealScreens?.hasSites,
+      result.rows.length === 0 ? localizedConfig().kiro.dealScreens?.empty : localizedConfig().kiro.dealScreens?.hasSites,
       { count: result.rows.length }
     ),
   };

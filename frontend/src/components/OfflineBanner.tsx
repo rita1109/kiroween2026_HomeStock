@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAppConfig } from "../hooks/useAppConfig";
+import { useT } from "../i18n";
 
 /** 画面を取り直すと、入力途中の内容が消える画面（登録・編集のフォーム） */
 const FORM_PATHS = /^\/items\/(new|scan|[^/]+\/edit)/;
@@ -29,6 +30,7 @@ function useOnline(): boolean {
 export default function OfflineBanner() {
   const { features } = useAppConfig();
   const online = useOnline();
+  const t = useT();
   const [wasOffline, setWasOffline] = useState(false);
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function OfflineBanner() {
         borderColor: "var(--color-warning)",
       }}
     >
-      📴 オフラインです。最後に取得したデータを表示しています（閲覧のみ）
+      {t("📴 オフラインです。最後に取得したデータを表示しています（閲覧のみ）")}
     </div>
   );
 }

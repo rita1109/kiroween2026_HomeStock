@@ -1,4 +1,5 @@
 import client from "./client";
+import { tr } from "../i18n";
 
 export interface ExpenseTopItem {
   name: string;
@@ -57,7 +58,7 @@ export function shiftPeriod(period: string, delta: number): string {
 /** 「2026年12月」の形式 */
 export function periodLabel(period: string): string {
   const [year, month] = period.split("-").map(Number);
-  return `${year}年${month}月`;
+  return tr("{year}年{month}月", { year, month });
 }
 
 /** 今月（YYYY-MM）。端末のタイムゾーンで決める */

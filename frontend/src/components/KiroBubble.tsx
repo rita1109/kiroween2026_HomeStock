@@ -1,6 +1,7 @@
 import { useState } from "react";
 import KiroCharacter, { type Costume } from "./KiroCharacter";
 import type { KiroAlertItem } from "../api/kiro";
+import { useT } from "../i18n";
 
 interface KiroBubbleProps {
   message: string;
@@ -17,6 +18,7 @@ export default function KiroBubble({
   type,
   items,
 }: KiroBubbleProps) {
+  const t = useT();
   const [visible, setVisible] = useState(true);
   const [expanded, setExpanded] = useState(false);
 
@@ -37,7 +39,7 @@ export default function KiroBubble({
         <button
           className="absolute top-1 right-2 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] text-sm"
           onClick={() => setVisible(false)}
-          aria-label="閉じる"
+          aria-label={t("閉じる")}
         >
           ✕
         </button>
@@ -80,9 +82,9 @@ export default function KiroBubble({
                 >
                   {type === "expiry_warning"
                     ? item.days_left === 0
-                      ? "今日まで"
-                      : `あと${item.days_left}日`
-                    : `残り${item.quantity}個`}
+                      ? t("今日まで")
+                      : t("あと{days}日", { days: item.days_left ?? 0 })
+                    : t("残り{count}個", { count: item.quantity ?? 0 })}
                 </span>
               </li>
             ))}
@@ -96,8 +98,8 @@ export default function KiroBubble({
               style={{ color: "var(--color-accent)" }}
             >
               {expanded
-                ? "閉じる"
-                : `他 ${hiddenCount}件を表示する`}
+                ? t("閉じる")
+                : t("他 {count}件を表示する", { count: hiddenCount })}
             </button>
           )}
         </div>

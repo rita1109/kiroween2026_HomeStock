@@ -28,7 +28,13 @@ router.get("/", asyncHandler(async (req, res) => {
     [req.householdId, req.userId]
   );
 
-  res.json({ success: true, data: result.rows });
+  // 英語のときは、英語版の文（message_en）を返す。英語版がない古い通知は、日本語のまま
+  const rows = result.rows.map(({ message_en, ...n }) => ({
+    ...n,
+    message: req.lang === "en" && message_en ? message_en : n.message,
+  }));
+
+  res.json({ success: true, data: rows });
 }));
 
 // PUT /api/notifications/:id/read - mark as read

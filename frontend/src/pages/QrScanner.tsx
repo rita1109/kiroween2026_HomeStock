@@ -4,6 +4,7 @@ import { Html5Qrcode } from "html5-qrcode";
 import KiroBubble from "../components/KiroBubble";
 import { useKiroCostume } from "../hooks/useKiroCostume";
 import { extractInviteCode, joinPath } from "../lib/qr";
+import { tr, useT } from "../i18n";
 
 const READER_ID = "qr-reader";
 
@@ -12,18 +13,19 @@ function cameraProblem(err: unknown): string {
   const name = err instanceof Error ? err.name : "";
   const message = err instanceof Error ? err.message : String(err ?? "");
   if (name === "NotAllowedError" || /permission|denied/i.test(message)) {
-    return "カメラの使用が許可されていません。ブラウザの設定で許可するか、下の入力欄から参加してください。";
+    return tr("カメラの使用が許可されていません。ブラウザの設定で許可するか、下の入力欄から参加してください。");
   }
   if (name === "NotFoundError" || /no camera|not found|requested device/i.test(message)) {
-    return "カメラが見つかりません。下の入力欄から参加してください。";
+    return tr("カメラが見つかりません。下の入力欄から参加してください。");
   }
   if (!window.isSecureContext) {
-    return "この接続（HTTPS ではない）では、カメラを使えません。下の入力欄から参加してください。";
+    return tr("この接続（HTTPS ではない）では、カメラを使えません。下の入力欄から参加してください。");
   }
-  return "カメラを起動できませんでした。下の入力欄から参加してください。";
+  return tr("カメラを起動できませんでした。下の入力欄から参加してください。");
 }
 
 export default function QrScanner() {
+  const t = useT();
   const navigate = useNavigate();
   const { costume } = useKiroCostume();
   const [problem, setProblem] = useState("");
@@ -43,7 +45,7 @@ export default function QrScanner() {
       const code = extractInviteCode(text);
       if (!code) {
         // 招待用ではない QR コード。読み取り続けて、画面にも伝える
-        setScanError("招待用の QR コードではありません。家族管理画面の QR コードを読み取ってください。");
+        setScanError(tr("招待用の QR コードではありません。家族管理画面の QR コードを読み取ってください。"));
         return;
       }
       handledRef.current = true;
@@ -96,7 +98,7 @@ export default function QrScanner() {
     e.preventDefault();
     const code = extractInviteCode(manual);
     if (!code) {
-      setScanError("招待コード（英数字 6〜20 文字）か、招待用の URL を入力してください。");
+      setScanError(t("招待コード（英数字 6〜20 文字）か、招待用の URL を入力してください。"));
       return;
     }
     navigate(joinPath(code));
@@ -104,10 +106,10 @@ export default function QrScanner() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[var(--color-text-primary)]">📷 QRコードで参加</h1>
+      <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t("📷 QRコードで参加")}</h1>
 
       <KiroBubble
-        message="家族の画面に出ている招待のQRコードを、カメラに写してね。読み取れたら、そのまま参加できるよ"
+        message={t("家族の画面に出ている招待のQRコードを、カメラに写してね。読み取れたら、そのまま参加できるよ")}
         costume={costume}
       />
 
@@ -118,8 +120,8 @@ export default function QrScanner() {
           </p>
         ) : (
           <>
-            <div id={READER_ID} className="w-full overflow-hidden rounded-lg" aria-label="カメラの映像" />
-            {starting && <p className="text-sm text-center text-[var(--color-text-secondary)] py-6">カメラを起動しています…</p>}
+            <div id={READER_ID} className="w-full overflow-hidden rounded-lg" aria-label={t("カメラの映像")} />
+            {starting && <p className="text-sm text-center text-[var(--color-text-secondary)] py-6">{t("カメラを起動しています…")}</p>}
           </>
         )}
         {problem && <div id={READER_ID} className="hidden" />}
@@ -133,7 +135,7 @@ export default function QrScanner() {
 
       <form onSubmit={handleManual} className="rounded-xl p-4 space-y-3" style={{ backgroundColor: "var(--color-bg-card)" }}>
         <label htmlFor="invite-manual" className="block text-sm font-bold text-[var(--color-text-secondary)]">
-          招待コードを入力して参加
+          {t("招待コードを入力して参加")}
         </label>
         <div className="flex gap-2">
           <input
@@ -141,7 +143,7 @@ export default function QrScanner() {
             type="text"
             value={manual}
             onChange={(e) => setManual(e.target.value)}
-            placeholder="招待コード、または招待URL"
+            placeholder={t("招待コード、または招待URL")}
             autoComplete="off"
             autoCapitalize="off"
             className="flex-1 px-4 py-2 rounded-xl border border-[var(--color-bg-secondary)] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
@@ -152,7 +154,7 @@ export default function QrScanner() {
             className="px-4 py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50"
             style={{ backgroundColor: "var(--color-accent-fill)" }}
           >
-            参加
+            {t("参加")}
           </button>
         </div>
       </form>
@@ -161,7 +163,7 @@ export default function QrScanner() {
         onClick={() => navigate("/family")}
         className="w-full py-3 rounded-xl text-sm font-bold border border-[var(--color-bg-secondary)] text-[var(--color-text-secondary)]"
       >
-        家族管理に戻る
+        {t("家族管理に戻る")}
       </button>
     </div>
   );

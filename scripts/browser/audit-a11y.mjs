@@ -4,6 +4,7 @@
  * 色のコントラスト（AA: 通常の文字 4.5:1）、ボタン・入力欄の名前（aria-label）、見出しの構造などを検査する。
  *
  *   podman run --rm --network host -v <リポジトリ>/scripts/browser:/work/browser:ro hs-playwright node /work/browser/audit-a11y.mjs
+ *   英語の画面を検査するときは、-e LANG_UI=en を付ける
  *
  * 自動検査で見つけられるのは、問題の一部（一般に、3 割ほど）。キーボードだけでの操作や、読み上げの自然さは、
  * 人の目と耳で確かめる必要がある。
@@ -52,10 +53,10 @@ async function audit(page, label) {
 try {
   for (const [appLabel, base, extra] of [["home", HOME, HOME_PAGES], ["disaster", DISASTER, DISASTER_PAGES]]) {
     // アカウントは、アプリごとに 1 つだけ作る（登録は 1 時間に 10 回までのため）
-    const setup = await browser.newContext();
+    const setup = await browser.newContext({ locale: process.env.LANG_UI === "en" ? "en-US" : "ja-JP" });
     const setupPage = await setup.newPage();
     await setupPage.goto(`${base}/login`);
-    await setupPage.getByRole("button", { name: /ログイン/ }).first().waitFor();
+    await setupPage.getByRole("button", { name: /ログイン|Log ?in/i }).first().waitFor();
     const { token } = await signUp(setupPage, `a11y-${appLabel}`);
     const categories = (await api(setupPage, "GET", "/api/categories", { token })).data;
     for (const [name, quantity] of [["牛乳", 2], ["お米", 1]]) {
@@ -65,8 +66,13 @@ try {
     await setup.close();
 
     for (const theme of THEMES) {
-      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-      await context.addInitScript(({ token, theme }) => localStorage.setItem("homestock-theme", theme), { token, theme });
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: process.env.LANG_UI === "en" ? "en-US" : "ja-JP" });
+      // 画面の言語（LANG=en で、英語の画面を検査する。英語は文字が長くなりやすく、折り返しや、はみ出しの確認にもなる）
+      const lang = process.env.LANG_UI === "en" ? "en" : "ja";
+      await context.addInitScript(({ token, theme, lang }) => {
+        localStorage.setItem("homestock-theme", theme);
+        localStorage.setItem("homestock-lang", lang);
+      }, { token, theme, lang });
       const pages = [...PUBLIC_PAGES.map((p) => [...p, false]), ...[...COMMON_PAGES, ...extra].map((p) => [...p, true])];
       for (const [name, path, needsLogin] of pages) {
         const page = await context.newPage();

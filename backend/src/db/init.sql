@@ -65,6 +65,8 @@ CREATE TABLE notifications (
   item_id UUID REFERENCES items(id) ON DELETE CASCADE,
   type VARCHAR(20) NOT NULL,
   message TEXT NOT NULL,
+  -- 英語版の文（db/migrations/005_notification_message_en.sql と同じ形）。NULL のときは message を使う
+  message_en TEXT,
   is_read BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP DEFAULT NOW(),
   read_at TIMESTAMP,

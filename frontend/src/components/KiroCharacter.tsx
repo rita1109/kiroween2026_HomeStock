@@ -6,6 +6,8 @@
  * costume でアクセサリーを重ねる。default はアクセサリーなし。
  */
 
+import { useT } from "../i18n";
+
 export type Costume = "default" | "halloween" | "christmas";
 
 interface KiroCharacterProps {
@@ -29,11 +31,12 @@ export default function KiroCharacter({
   className = "",
   animate = false,
 }: KiroCharacterProps) {
+  const t = useT();
   return (
     <span
       className={`inline-block ${animate ? "animate-kiro-bounce" : ""} ${className}`}
       role="img"
-      aria-label={`Kiro（${costumeLabel(costume)}）`}
+      aria-label={t("Kiro（{costume}）", { costume: costumeLabel(costume, t) })}
     >
       {/* 上側に帽子が入る余白を取った viewBox */}
       <svg
@@ -81,10 +84,10 @@ function ChristmasAccessory() {
   );
 }
 
-function costumeLabel(costume: Costume): string {
+function costumeLabel(costume: Costume, t: (key: string) => string): string {
   switch (costume) {
-    case "halloween": return "ハロウィン";
-    case "christmas": return "クリスマス";
-    case "default": return "デフォルト";
+    case "halloween": return t("ハロウィン");
+    case "christmas": return t("クリスマス");
+    case "default": return t("デフォルト");
   }
 }

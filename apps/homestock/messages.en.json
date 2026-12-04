@@ -1,0 +1,121 @@
+{
+  "appName": "HomeStock",
+  "description": "Smart home stock management",
+  "pwa": { "shortName": "HomeStock" },
+  "categories": [
+    { "name": "Food" },
+    { "name": "Clothes" },
+    { "name": "Furniture" },
+    { "name": "Office supplies" }
+  ],
+  "checklist": { "defaults": [] },
+  "kiro": {
+    "greetings": [
+      "Time to check your stock!",
+      "Welcome back! Did you buy anything?",
+      "Is your stock okay? Let's check together!"
+    ],
+    "expiryWarnings": [
+      "{item} expires in {days} day(s)! Let's use it soon",
+      "{item} is about to expire! Let's use it today",
+      "{item} is close to its expiry date. Don't forget!"
+    ],
+    "lowStockWarnings": [
+      "Only {qty} of {item} left. Maybe time to restock",
+      "{item} is running low! Let's add it to the shopping list",
+      "{item} is almost gone~"
+    ],
+    "allGood": [
+      "Stock looks great! Nice work 👍",
+      "You have everything! Impressive!",
+      "Perfect stock! Nothing to worry about ✨"
+    ],
+    "approvalScreens": {
+      "suggest": [
+        "That's a pricey purchase. Want to send a purchase request?",
+        "That might be a big purchase. Why not talk it over with your family first?"
+      ],
+      "pending": [
+        "You have {count} purchase request(s) waiting for approval. Take a look!",
+        "Your family sent you {count} purchase request(s). Please check them"
+      ],
+      "empty": [
+        "You can talk big purchases over with your family here. Try asking \"Can I buy this?\""
+      ]
+    },
+    "dealScreens": {
+      "empty": [
+        "Save the deal sites you often visit, and you can open them right away when restocking",
+        "Try adding flyer or online shop sites. The whole family can use them"
+      ],
+      "hasSites": [
+        "{count} site(s) saved. Check for cheaper shops before you restock",
+        "On sale days, you can open them from here right away"
+      ]
+    },
+    "expenseScreens": {
+      "empty": [
+        "No purchase records for this month yet. Add stock with a price and your spending will show up here",
+        "No records! Register items with a price and I'll sum up your spending"
+      ],
+      "noPrevious": [
+        "You've spent {total} yen this month. From next month, you can compare with last month",
+        "Total: {total} yen. With more records, you'll see how it differs from the previous month"
+      ],
+      "increase": [
+        "That's {diff} yen ({rate}%) more than last month. Let's see below what you spent the most on",
+        "You've spent {total} yen this month, {diff} yen more than last month. Watch out for overspending"
+      ],
+      "decrease": [
+        "That's {diff} yen ({rate}%) less than last month. Great budgeting!",
+        "You've spent {total} yen this month. You cut {diff} yen from last month. Awesome 👏"
+      ],
+      "steady": [
+        "{total} yen, almost the same as last month. Nice and steady"
+      ]
+    },
+    "trivia": {
+      "daily": [
+        { "message": "🎍 Happy New Year! Let's start the year with a stock check" },
+        { "message": "📅 Today is Curry Day! It comes from 1982, when curry was served at elementary schools across Japan" },
+        { "message": "👹 It's Setsubun today! Do you have the ingredients for ehomaki rolls stocked up?" },
+        { "message": "🍫 Today is Blog Day in Japan. By the way, did you know chocolate lasts surprisingly long?" },
+        { "message": "🍫 Happy Valentine's Day! Is your chocolate stock okay?" },
+        { "message": "🎎 It's Hinamatsuri (Girls' Day)! Do you have what you need for chirashi sushi?" },
+        { "message": "🥚 Today is \"Thank You Day\" (3.9) in Japan. Let's use the eggs in the fridge with gratitude" },
+        { "message": "🌸 A new fiscal year begins! A good chance to check your stock for the spring wardrobe change" },
+        { "message": "🍞 Today is Bread Day! Sliced bread's expiry date is easy to miss, so be careful" },
+        { "message": "🎏 It's Children's Day! Do you have what you need for kashiwa mochi and chimaki?" },
+        { "message": "🥫 Today is Konnyaku Day. Check the dates on your preserved foods once in a while, too" },
+        { "message": "🥛 Today is Milk Day! Try checking the expiry date of the milk in your fridge" },
+        { "message": "☔ It's the start of the rainy season. Is the place where you store food safe from humidity?" },
+        { "message": "🎋 It's Tanabata! Do you have somen noodles in stock? Smooth, cold noodles are delicious in summer" },
+        { "message": "🍚 Today is Nut Day. Nuts are an excellent stock item that lasts surprisingly long" },
+        { "message": "🧊 Today is Herb Day. Frozen herbs keep well and come in handy!" },
+        { "message": "🍖 Today is Yakiniku Day (8.29)! Frozen meat in stock is reassuring" },
+        { "message": "🛡️ Today is Disaster Prevention Day! Let's check your emergency food and water supplies" },
+        { "message": "☕ Today is Coffee Day! Time to check your coffee bean stock" },
+        { "message": "🎃 Happy Halloween! Do you have enough sweets in stock?" },
+        { "message": "🥢 Today is Pocky Day! How's your snack stock?" },
+        { "message": "🍴 Tomorrow is \"Ii Nikkori\" (Good Smile) Day. Do you have enough stock to put smiles on the dinner table?" },
+        { "message": "🎄 It's the winter solstice! Do you have pumpkin and yuzu in stock?" },
+        { "message": "🎄 Merry Christmas! Do you have the ingredients for the cake?" },
+        { "message": "🎍 It's New Year's Eve! Ready for the toshikoshi soba? Have a great new year!" }
+      ],
+      "tips": [
+        "💡 Tip: Store eggs with the pointed end down and they last longer",
+        "💡 Tip: Keeping rice in the fridge helps keep bugs away",
+        "💡 Tip: Wrap the stem of a banana bunch in plastic wrap and it keeps longer",
+        "💡 Tip: Freezing sliced bread is a good idea. Toast it and it turns fluffy again",
+        "💡 Tip: After opening, keep soy sauce in the fridge and its flavor lasts longer",
+        "💡 Tip: Bean sprouts soaked in water and kept in the fridge stay fresh for 3 to 4 days",
+        "💡 Tip: Onions stored in a dark, well-ventilated place last 2 months",
+        "💡 Tip: Canned food's shelf life is surprisingly long, 3 to 5 years. Great for emergency food, too",
+        "💡 Tip: The secret to tasty frozen meat is to use it up within 1 month",
+        "💡 Tip: The average toilet paper use is about 80 cm per person per day. 12 rolls last about 1 month",
+        "💡 Tip: Laundry detergent lasts about 3 years, so buying in bulk is fine",
+        "💡 Tip: The recommended use-by period for batteries is about 5 years. Good to keep some in stock"
+      ]
+    }
+  }
+}

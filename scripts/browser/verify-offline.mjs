@@ -70,7 +70,11 @@ try {
     await page.locator("main h1, main h2").first().waitFor({ timeout: 15000 });
     await page.waitForTimeout(500);
     const text = await mainText(page);
-    check(`オフラインで開き直しても、オンラインのときと同じ内容が見える: ${path}`, text === onlineText[path], `online=${onlineText[path].slice(0, 60)} offline=${text.slice(0, 60)}`);
+    // 食い違ったときに、どの行が違うかが分かるよう、違う行だけを出す
+    const onlineLines = onlineText[path].split("\n");
+    const offlineLines = text.split("\n");
+    const diff = offlineLines.filter((l) => !onlineLines.includes(l)).concat(onlineLines.filter((l) => !offlineLines.includes(l))).slice(0, 6);
+    check(`オフラインで開き直しても、オンラインのときと同じ内容が見える: ${path}`, text === onlineText[path], `違う行: ${JSON.stringify(diff)}`);
   }
   await page.getByText("オフラインです").waitFor();
   check("開き直しても、バナーが出ている", true);
