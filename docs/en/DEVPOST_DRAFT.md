@@ -111,10 +111,8 @@ API responses use one shape, `{ success: true, data }` or `{ success: false, err
 The project was developed with the Kiro IDE (`README.md`). The sections below separate what the repository shows from what it does not.
 
 ### IDE, CLI, Web, Crew
-- **Kiro IDE:** used for the whole project, per `README.md`.
-- The SubagentStop hook is documented in `docs/operations/2026-12.md` as supported only on Kiro CLI v3, and a Stop hook runs alongside it for the IDE. That shows we read the hook documentation. It is not evidence that the CLI was used.
-- [CONFIRM: Was Kiro CLI used? If yes, for what. If not, delete this line.]
-- [CONFIRM: Was Kiro Web or Kiro Crew used? If yes, for what. If not, delete this line.]
+- **Kiro IDE:** used for the whole project.
+- **Kiro CLI, Kiro Web and Kiro Crew: not used.** We built everything in the IDE. One hook (SubagentStop) is documented as supported only on Kiro CLI v3, so we added a Stop hook that does the same job in the IDE.
 
 ### Spec-driven development
 Seven specs in `.kiro/specs/`, each with `requirements.md`, `design.md` and `tasks.md`, written before the implementation of that feature:
@@ -154,29 +152,15 @@ Eleven hook definitions are in `.kiro/hooks/`, and their scripts are in `scripts
 
 Evidence that they ran: `.kiro/hooks.log` (not committed; it records only time, hook name and result) has 92 entries from 2026-12-02 to 2026-12-04. By count: `security-gate` 27 (24 ok, 3 blocked), `verify-project` in Stop mode 48 (13 passed, 35 skipped because nothing changed), `check-app-config` 16 (12 ok, 4 reported problems), `session-context` 1.
 
-[CONFIRM: What did the 3 blocked `security-gate` runs and the 4 `check-app-config` problem reports catch? One sentence each makes a good example. Delete if unknown.]
-
 One lesson is recorded in the operations log: a hook attached to a file-write tool does not fire when the agent writes a file through the shell. We therefore repeated the same checks in the Stop hook, and the security check runs at `git commit` / `git push`, which does not depend on how the file was written.
 
 ### Steering docs
 `.kiro/steering/開発ルール.md` (Japanese) holds the project rules: stack, coding conventions (ESM, strict TypeScript, parameterized SQL, the response shape, `fail()`), the config-driven policy, the account-versus-household rules (always look up a household with `findHouseholdId`), how to change the database (migration files, never `down -v` on a running database), the theme rule (CSS variables only), and container notes (the backend does not auto-restart in WSL volumes).
-[CONFIRM: Is this steering file set to always-included, or included on demand?]
 
-### Custom agents
-No custom agent definitions exist in the repository (there is no `.kiro/agents/`). `README.md` says screen and API work was split among subagents and run in parallel.
-[CONFIRM: Were custom agents used? If yes, describe them. If only built-in subagents were used, say so. Delete if neither.]
+The file has no `inclusion` setting, so it is included in every session (the default). It is visible to the agent as a workspace rule, and the agent followed it: for example, new code reads app differences from the config instead of branching on the app, every household lookup goes through `findHouseholdId`, and the development database was never reset. The rules grew as problems appeared: the account and household section and the migration section were added after the shared-account work, and the "never run `down -v`" rule after registered accounts were lost.
 
-### MCP
-No MCP configuration exists in the repository.
-[CONFIRM: Was any MCP server used (for example docs, browser, database)? If not, delete this subsection.]
-
-### Property-based testing
-No property-based testing library or test is in the repository. The tests are example-based (`node:test` through `tsx`).
-[CONFIRM: Was Kiro's property-based testing used? If not, delete this subsection. Do not claim it.]
-
-### Kiro powers
-No power is referenced in the repository.
-[CONFIRM: Were any Kiro powers installed or used? If not, delete this subsection.]
+### Features we did not use
+We did not use **custom agents**, **MCP**, **property-based testing** or **Kiro powers**. The repository has no `.kiro/agents/`, no MCP configuration and no property-based test; all tests are example-based (`node:test` through `tsx`). Some screen and API work was split among the agent's built-in subagents and run in parallel, but we did not define any custom agent.
 
 ### Other ways Kiro was used (from `README.md`)
 - Analyzing another project (a household budget app) for structured errors, idempotency keys and document layout, and adopting only the parts that fit.
