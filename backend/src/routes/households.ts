@@ -5,11 +5,13 @@ import { authMiddleware } from "../middleware/auth.js";
 import { appConfig } from "../config/app-config.js";
 import { fail, asyncHandler } from "../lib/errors.js";
 import { findHouseholdId } from "../lib/app-household.js";
+import { requireText, requireUuidParam } from "../lib/validate.js";
 
 const router = Router();
 
 // All routes require authentication
 router.use(authMiddleware);
+router.param("id", requireUuidParam);
 
 function generateInviteCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -23,12 +25,8 @@ function generateInviteCode(): string {
 
 // POST /api/households - create household
 router.post("/", asyncHandler(async (req, res) => {
-  const { name } = req.body;
+  const name = requireText(req.body?.name, "世帯名", 100, "name");
   const userId = req.userId!;
-
-  if (!name) {
-    fail("VALIDATION_ERROR", "世帯名は必須です");
-  }
 
   // このアプリの世帯にすでに所属していないか（別のアプリの世帯には、同時に所属できる）
   if (await findHouseholdId(pool, userId, appConfig.appId)) {
@@ -123,12 +121,9 @@ router.get("/:id", asyncHandler(async (req, res) => {
 
 // POST /api/households/join - join by invite code
 router.post("/join", asyncHandler(async (req, res) => {
-  const { invite_code } = req.body;
+  // 招待コードは短い英数字。文字列でない値や長すぎる値は、DB に渡さずに無効として返す
+  const invite_code = requireText(req.body?.invite_code, "招待コード", 20, "invite_code");
   const userId = req.userId!;
-
-  if (!invite_code) {
-    fail("VALIDATION_ERROR", "招待コードは必須です");
-  }
 
   // このアプリの世帯にすでに所属していないか（別のアプリの世帯には、同時に所属できる）
   if (await findHouseholdId(pool, userId, appConfig.appId)) {
@@ -151,10 +146,11 @@ router.post("/join", asyncHandler(async (req, res) => {
     fail("VALIDATION_ERROR", "この招待コードは、別のアプリの世帯のものです。招待してくれた人に、このアプリの招待コードを聞いてください");
   }
 
-  // Add user as member
+  // Add user as member。ダブルタップなどで同時に 2 回届いても、2 回目が 500 にならないようにする
   await pool.query(
     `INSERT INTO household_members (household_id, user_id, role)
-     VALUES ($1, $2, 'member')`,
+     VALUES ($1, $2, 'member')
+     ON CONFLICT (household_id, user_id) DO NOTHING`,
     [household.id, userId]
   );
 

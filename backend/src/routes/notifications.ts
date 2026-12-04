@@ -4,12 +4,14 @@ import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
 import { generateNotifications } from "../lib/notifications.js";
 import { fail, asyncHandler } from "../lib/errors.js";
+import { requireUuidParam } from "../lib/validate.js";
 
 const router = Router();
 
 // All routes require authentication and household
 router.use(authMiddleware);
 router.use(householdMiddleware);
+router.param("id", requireUuidParam);
 
 // GET /api/notifications - list notifications for household
 router.get("/", asyncHandler(async (req, res) => {

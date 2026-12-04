@@ -3,12 +3,14 @@ import pool from "../config/database.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { householdMiddleware } from "../middleware/household.js";
 import { fail, asyncHandler } from "../lib/errors.js";
+import { optionalText, requireInt, requireText, requireUuidParam } from "../lib/validate.js";
 
 const router = Router();
 
 // All routes require authentication and household
 router.use(authMiddleware);
 router.use(householdMiddleware);
+router.param("id", requireUuidParam);
 
 // GET /api/categories - list categories for household
 router.get("/", asyncHandler(async (req, res) => {
@@ -31,17 +33,16 @@ router.get("/", asyncHandler(async (req, res) => {
 
 // POST /api/categories - create category
 router.post("/", asyncHandler(async (req, res) => {
-  const { name, icon, sort_order } = req.body;
-
-  if (!name) {
-    fail("VALIDATION_ERROR", "カテゴリ名は必須です");
-  }
+  const body = req.body ?? {};
+  const name = requireText(body.name, "カテゴリ名", 100, "name");
+  const icon = optionalText(body.icon, "アイコン", 10, "icon");
+  const sortOrder = body.sort_order === undefined || body.sort_order === null ? 0 : requireInt(body.sort_order, "並び順", 0, 10_000, "sort_order");
 
   const result = await pool.query(
     `INSERT INTO categories (household_id, name, icon, sort_order)
      VALUES ($1, $2, $3, $4)
      RETURNING *`,
-    [req.householdId, name, icon || null, sort_order ?? 0]
+    [req.householdId, name, icon, sortOrder]
   );
 
   res.status(201).json({ success: true, data: result.rows[0] });
@@ -50,7 +51,7 @@ router.post("/", asyncHandler(async (req, res) => {
 // PUT /api/categories/:id - update category
 router.put("/:id", asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { name, icon, sort_order } = req.body;
+  const body = req.body ?? {};
 
   // Verify category belongs to user's household
   const existing = await pool.query(
@@ -60,6 +61,11 @@ router.put("/:id", asyncHandler(async (req, res) => {
   if (existing.rows.length === 0) {
     fail("NOT_FOUND", "カテゴリが見つかりません");
   }
+
+  // 送られた項目だけ検証して更新する（未指定は、いまの値のまま）
+  const name = body.name === undefined ? null : requireText(body.name, "カテゴリ名", 100, "name");
+  const icon = body.icon === undefined ? null : optionalText(body.icon, "アイコン", 10, "icon");
+  const sort_order = body.sort_order === undefined ? null : requireInt(body.sort_order, "並び順", 0, 10_000, "sort_order");
 
   const result = await pool.query(
     `UPDATE categories

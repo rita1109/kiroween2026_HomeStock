@@ -5,6 +5,7 @@ import { householdMiddleware } from "../middleware/household.js";
 import { appConfig } from "../config/app-config.js";
 import { generateNotifications } from "../lib/notifications.js";
 import { fail, asyncHandler } from "../lib/errors.js";
+import { fillTemplate } from "../lib/template.js";
 
 const router = Router();
 
@@ -37,13 +38,13 @@ router.get("/settings", asyncHandler(async (req, res) => {
 
 // PUT /api/kiro/settings - update costume
 router.put("/settings", asyncHandler(async (req, res) => {
-  const { costume } = req.body;
+  const costume = req.body?.costume;
 
   if (!costume) {
     fail("VALIDATION_ERROR", "costume は必須です");
   }
 
-  if (!ALLOWED_COSTUMES.includes(costume)) {
+  if (typeof costume !== "string" || !ALLOWED_COSTUMES.includes(costume)) {
     fail("VALIDATION_ERROR", "costume が正しくありません");
   }
 
@@ -91,9 +92,8 @@ router.get("/message", householdMiddleware, asyncHandler(async (req, res) => {
         kiro.expiryWarnings[
           Math.floor(Math.random() * kiro.expiryWarnings.length)
         ];
-      const message = template
-        .replace("{item}", item.name)
-        .replace("{days}", String(item.days_left));
+      // String.replace に文字列を渡すと、品名の中の $& や $1 が特殊な置換として解釈されるので、関数で埋める
+      const message = fillTemplate(template, { item: item.name, days: item.days_left });
 
       res.json({
         success: true,
@@ -126,9 +126,7 @@ router.get("/message", householdMiddleware, asyncHandler(async (req, res) => {
         kiro.lowStockWarnings[
           Math.floor(Math.random() * kiro.lowStockWarnings.length)
         ];
-      const message = template
-        .replace("{item}", item.name)
-        .replace("{qty}", String(item.quantity));
+      const message = fillTemplate(template, { item: item.name, qty: item.quantity });
 
       res.json({
         success: true,

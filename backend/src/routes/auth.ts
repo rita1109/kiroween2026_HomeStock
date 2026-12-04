@@ -5,19 +5,30 @@ import pool from "../config/database.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { appConfig } from "../config/app-config.js";
 import { findHouseholdId } from "../lib/app-household.js";
+import { normalizeEmail } from "../lib/validate.js";
 
 const router = Router();
 
 // [FIX] Email format validation
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// [FIX] Dummy hash for constant-time login (prevents email enumeration via timing)
-const DUMMY_HASH = "$2a$12$000000000000000000000000000000000000000000000000000000";
+// ログイン時に、存在しないメールでも同じ時間をかけて照合するための、本物の bcrypt ハッシュ（起動時に 1 回作る）。
+// 以前は、ゼロを並べた作り物の文字列だった。形式が正しくないハッシュは、照合が一瞬で終わる実装があり、
+// 「メールが存在しない」ときだけ応答が速くなって、登録済みのメールを推測されるおそれがあった。
+const DUMMY_HASH = bcrypt.hashSync("timing-equalizer-not-a-real-password", 12);
+
+// 入力の上限（DB の列の長さ。パスワードは、極端に長い文字列で bcrypt に負荷をかけられないようにする）
+const MAX_EMAIL = 255;
+const MAX_NAME = 100;
+const MAX_PASSWORD = 128;
 
 // POST /api/auth/register
 router.post("/register", async (req: Request, res: Response) => {
   try {
-    const { email, password, name } = req.body;
+    const { password, name: rawName } = req.body ?? {};
+    // メールは小文字にそろえる。スマホで先頭が大文字になっても、同じアカウントとして扱うため
+    const email = normalizeEmail(req.body?.email);
+    const name = typeof rawName === "string" ? rawName.trim() : "";
 
     if (!email || !password || !name) {
       res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "email, password, name は必須です" } });
@@ -25,8 +36,13 @@ router.post("/register", async (req: Request, res: Response) => {
     }
 
     // [FIX] Email format validation
-    if (!EMAIL_RE.test(email)) {
+    if (email.length > MAX_EMAIL || !EMAIL_RE.test(email)) {
       res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "メールアドレスの形式が正しくありません" } });
+      return;
+    }
+
+    if (name.length > MAX_NAME) {
+      res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: `名前は${MAX_NAME}文字以内で入力してください` } });
       return;
     }
 
@@ -35,9 +51,14 @@ router.post("/register", async (req: Request, res: Response) => {
       res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "パスワードは8文字以上で入力してください" } });
       return;
     }
+    if (password.length > MAX_PASSWORD) {
+      res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: `パスワードは${MAX_PASSWORD}文字以内で入力してください` } });
+      return;
+    }
 
+    // 過去に大文字を含むまま登録されたメールとも突き合わせるため、lower() で比べる
     const existing = await pool.query(
-      "SELECT id FROM users WHERE email = $1",
+      "SELECT id FROM users WHERE lower(email) = $1",
       [email]
     );
     if (existing.rows.length > 0) {
@@ -49,12 +70,22 @@ router.post("/register", async (req: Request, res: Response) => {
     const salt = await bcrypt.genSalt(12);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    const result = await pool.query(
-      `INSERT INTO users (email, password, name)
-       VALUES ($1, $2, $3)
-       RETURNING id, email, name, created_at`,
-      [email, hashedPassword, name]
-    );
+    let result;
+    try {
+      result = await pool.query(
+        `INSERT INTO users (email, password, name)
+         VALUES ($1, $2, $3)
+         RETURNING id, email, name, created_at`,
+        [email, hashedPassword, name]
+      );
+    } catch (err) {
+      // 同じメールで同時に 2 回登録されたとき（ダブルタップなど）。上の存在確認をすり抜けて、ここで一意制約に当たる
+      if ((err as { code?: string }).code === "23505") {
+        res.status(409).json({ success: false, error: { code: "CONFLICT", message: "このメールアドレスは既に登録されています" } });
+        return;
+      }
+      throw err;
+    }
 
     const user = result.rows[0];
 
@@ -81,15 +112,18 @@ router.post("/register", async (req: Request, res: Response) => {
 // POST /api/auth/login
 router.post("/login", async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const password = req.body?.password;
 
-    if (!email || !password) {
+    // 文字列でない値（配列やオブジェクト）は、bcrypt に渡すと例外になるので、ここで 400 にする
+    if (!email || typeof password !== "string" || password === "" || email.length > MAX_EMAIL || password.length > MAX_PASSWORD) {
       res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "email と password は必須です" } });
       return;
     }
 
+    // 大文字を含むまま登録された以前のアカウントでも、小文字で入力して入れるように、lower() で比べる
     const result = await pool.query(
-      "SELECT id, email, password, name, created_at FROM users WHERE email = $1",
+      "SELECT id, email, password, name, created_at FROM users WHERE lower(email) = $1",
       [email]
     );
 

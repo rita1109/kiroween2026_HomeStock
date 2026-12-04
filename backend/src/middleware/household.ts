@@ -12,7 +12,7 @@ export async function householdMiddleware(
     const userId = req.userId;
 
     if (!userId) {
-      res.status(401).json({ success: false, error: "認証が必要です" });
+      res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "認証が必要です" } });
       return;
     }
 
@@ -22,7 +22,7 @@ export async function householdMiddleware(
     if (!householdId) {
       res
         .status(403)
-        .json({ success: false, error: "世帯に所属していません" });
+        .json({ success: false, error: { code: "FORBIDDEN", message: "世帯に所属していません" } });
       return;
     }
 
@@ -30,6 +30,6 @@ export async function householdMiddleware(
     next();
   } catch (err) {
     console.error("Household middleware error:", err);
-    res.status(500).json({ success: false, error: "サーバーエラー" });
+    res.status(500).json({ success: false, error: { code: "INTERNAL", message: "サーバーエラー" } });
   }
 }

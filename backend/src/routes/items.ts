@@ -7,12 +7,29 @@ import { fail, asyncHandler } from "../lib/errors.js";
 import { appConfig } from "../config/app-config.js";
 import { dateInTimeZone, validDate } from "../lib/month.js";
 import { MAX_TOTAL_AMOUNT, MAX_UNIT_PRICE, purchaseAmount, recordPurchase } from "../lib/purchase-history.js";
+import { isUuid, optionalDate, optionalText, requireInt, requireText, requireUuidParam } from "../lib/validate.js";
 
 const router = Router();
+
+/** 数量の上限（在庫の個数として現実的な範囲。DB の INT の上限まで通すと、金額の計算があふれる） */
+const MAX_QUANTITY = 1_000_000;
 
 // All routes require authentication and household
 router.use(authMiddleware);
 router.use(householdMiddleware);
+router.param("id", requireUuidParam);
+
+/**
+ * カテゴリが、自分の世帯のものかを確かめる（他の世帯のカテゴリ ID を指定されても、結び付けない）。
+ * 未指定・null・空は null。UUID でない・自分の世帯にないカテゴリは 400。
+ */
+async function ownedCategoryId(value: unknown, householdId: string): Promise<string | null> {
+  if (value === undefined || value === null || value === "") return null;
+  if (!isUuid(value)) fail("VALIDATION_ERROR", "カテゴリが正しくありません", { field: "category_id" });
+  const found = await pool.query("SELECT id FROM categories WHERE id = $1 AND household_id = $2", [value, householdId]);
+  if (found.rowCount === 0) fail("VALIDATION_ERROR", "カテゴリが正しくありません", { field: "category_id" });
+  return value;
+}
 
 // GET /api/items/:id - get single item
 router.get("/:id", asyncHandler(async (req, res) => {
@@ -35,6 +52,9 @@ router.get("/:id", asyncHandler(async (req, res) => {
 // GET /api/items - list items (with optional category_id filter)
 router.get("/", asyncHandler(async (req, res) => {
   const { category_id } = req.query;
+  if (category_id && !isUuid(category_id)) {
+    fail("VALIDATION_ERROR", "カテゴリが正しくありません", { field: "category_id" });
+  }
 
   let query: string;
   let params: (string | undefined)[];
@@ -61,16 +81,15 @@ router.get("/", asyncHandler(async (req, res) => {
 
 // POST /api/items - create item (with idempotency support)
 router.post("/", idempotency(), asyncHandler(async (req, res) => {
-  const { name, category_id, quantity, expiry_date, price, memo, image_url, purchased_at } =
-    req.body;
+  const { name: rawName, category_id: rawCategoryId, quantity, expiry_date: rawExpiry, price, memo: rawMemo, image_url: rawImageUrl, purchased_at } =
+    req.body ?? {};
 
-  if (!name) {
-    fail("VALIDATION_ERROR", "アイテム名は必須です", { field: "name" });
-  }
-
-  if (quantity !== undefined && (typeof quantity !== "number" || quantity < 0)) {
-    fail("VALIDATION_ERROR", "数量は0以上の数値を指定してください", { field: "quantity" });
-  }
+  const name = requireText(rawName, "アイテム名", 255, "name");
+  if (quantity !== undefined) requireInt(quantity, "数量", 0, MAX_QUANTITY, "quantity");
+  const expiry_date = optionalDate(rawExpiry, "消費期限", "expiry_date");
+  const memo = optionalText(rawMemo, "メモ", 2000, "memo");
+  const image_url = optionalText(rawImageUrl, "画像URL", 500, "image_url");
+  const category_id = await ownedCategoryId(rawCategoryId, req.householdId!);
 
   // 金額は「単価」（円）。出費の集計に使うので、不正な値は受け付けない
   if (price !== undefined && price !== null) {
@@ -149,8 +168,7 @@ router.post("/", idempotency(), asyncHandler(async (req, res) => {
 // PUT /api/items/:id - update item
 router.put("/:id", asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { name, category_id, quantity, expiry_date, price, memo, image_url } =
-    req.body;
+  const body = req.body ?? {};
 
   const existing = await pool.query(
     "SELECT id FROM items WHERE id = $1 AND household_id = $2",
@@ -163,7 +181,20 @@ router.put("/:id", asyncHandler(async (req, res) => {
   // 送られたフィールドだけ更新する。任意項目（期限・金額・メモ等）は
   // null / 空文字を送ると値を消せるよう、COALESCE ではなく「送信有無」で分岐する。
   const has = (key: string) =>
-    Object.prototype.hasOwnProperty.call(req.body, key);
+    Object.prototype.hasOwnProperty.call(body, key);
+
+  // 登録（POST）と同じ検証をかける。以前は更新側に検証がなく、負の数量・小数の金額・存在しない日付などが
+  // DB まで届いて 500 になったり、他の世帯のカテゴリに結び付けられたりした
+  const name = body.name === undefined ? null : requireText(body.name, "アイテム名", 255, "name");
+  const quantity = body.quantity === undefined ? null : requireInt(body.quantity, "数量", 0, MAX_QUANTITY, "quantity");
+  const category_id = has("category_id") ? await ownedCategoryId(body.category_id, req.householdId!) : null;
+  const expiry_date = has("expiry_date") ? optionalDate(body.expiry_date, "消費期限", "expiry_date") : null;
+  const price =
+    has("price") && body.price !== null && body.price !== undefined
+      ? requireInt(body.price, "金額", 0, MAX_UNIT_PRICE, "price")
+      : null;
+  const memo = has("memo") ? optionalText(body.memo, "メモ", 2000, "memo") : null;
+  const image_url = has("image_url") ? optionalText(body.image_url, "画像URL", 500, "image_url") : null;
 
   const result = await pool.query(
     `UPDATE items

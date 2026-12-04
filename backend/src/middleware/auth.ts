@@ -22,7 +22,7 @@ export function authMiddleware(
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    res.status(401).json({ success: false, error: "認証トークンがありません" });
+    res.status(401).json({ success: false, error: { code: "UNAUTHORIZED", message: "認証トークンがありません" } });
     return;
   }
 
@@ -34,7 +34,7 @@ export function authMiddleware(
       console.error("JWT_SECRET is not set");
       res
         .status(500)
-        .json({ success: false, error: "サーバーエラー" });
+        .json({ success: false, error: { code: "INTERNAL", message: "サーバーエラー" } });
       return;
     }
 
@@ -44,6 +44,6 @@ export function authMiddleware(
   } catch {
     res
       .status(401)
-      .json({ success: false, error: "無効なトークンです" });
+      .json({ success: false, error: { code: "UNAUTHORIZED", message: "無効なトークンです" } });
   }
 }
