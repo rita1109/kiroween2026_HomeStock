@@ -51,6 +51,8 @@ export interface KiroConfig {
   stockScreens?: StockScreenMessages;
   /** 出費サマリー画面で出すセリフ（features.costTracking が有効なアプリだけ設定する） */
   expenseScreens?: ExpenseScreenMessages;
+  /** お得情報の画面で出すセリフ（features.dealLinks が有効なアプリだけ設定する） */
+  dealScreens?: { empty: string[]; hasSites?: string[] };
 }
 
 /**

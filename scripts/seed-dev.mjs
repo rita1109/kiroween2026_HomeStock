@@ -243,6 +243,19 @@ async function main() {
     shoppingCreated++;
   }
 
+  // お得情報サイト（機能が有効なアプリだけ。同じ URL がすでにあれば飛ばす）
+  const dealNotes = [];
+  if (config.features.dealLinks && (sample.deals ?? []).length > 0) {
+    const existing = new Set((await api("GET", "/api/deals", { token })).items.map((d) => new URL(d.url).toString()));
+    let added = 0;
+    for (const deal of sample.deals) {
+      if (existing.has(new URL(deal.url).toString())) continue;
+      await api("POST", "/api/deals", { token, body: deal });
+      added++;
+    }
+    dealNotes.push(`お得情報: ${added}件を追加`);
+  }
+
   // 防災: 人数・目標日数と、避難袋の持ち物（機能が有効なアプリだけ）
   const disaster = sample.disaster;
   const disasterNotes = [];
@@ -280,7 +293,7 @@ async function main() {
   console.log("");
   console.log(`在庫: ${itemsCreated}件を追加（既にあった ${itemsSkipped}件は飛ばしました）`);
   console.log(`買い物メモ: ${shoppingCreated}件を追加（既にあった ${shoppingSkipped}件は飛ばしました）`);
-  for (const note of disasterNotes) console.log(note);
+  for (const note of [...dealNotes, ...disasterNotes]) console.log(note);
   console.log(`通知: ${notifications.length}件`);
   console.log(`Kiro: 「${kiro.message}」`);
   if (missingCategories.size > 0) {

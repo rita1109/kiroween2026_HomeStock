@@ -22,6 +22,7 @@ import DisasterSettings from "./pages/DisasterSettings";
 import Sufficiency from "./pages/Sufficiency";
 import Checklist from "./pages/Checklist";
 import Expenses from "./pages/Expenses";
+import Deals from "./pages/Deals";
 import HandoffNotice from "./components/HandoffNotice";
 import { ToastProvider } from "./components/Toast";
 
@@ -54,6 +55,7 @@ function AppRoutes() {
           )}
           {features.checklist && <Route path="/disaster/checklist" element={<Checklist />} />}
           {features.costTracking && <Route path="/expenses" element={<Expenses />} />}
+          {features.dealLinks && <Route path="/deals" element={<Deals />} />}
         </Route>
       </Route>
     </Routes>

@@ -27,6 +27,7 @@ import configRouter from "./routes/config.js";
 import disasterRouter from "./routes/disaster.js";
 import expensesRouter from "./routes/expenses.js";
 import handoffRouter from "./routes/handoff.js";
+import dealsRouter from "./routes/deals.js";
 import { runMigrations } from "./db/migrate.js";
 import { findHouseholdId } from "./lib/app-household.js";
 
@@ -104,6 +105,8 @@ app.use("/api/shopping", shoppingRouter);
 app.use("/api/disaster", disasterRouter);
 // 機能フラグ（costTracking）が無効なアプリでは、中で 404 になる
 app.use("/api/expenses", expensesRouter);
+// 機能フラグ（dealLinks）が無効なアプリでは、中で 404 になる
+app.use("/api/deals", dealsRouter);
 
 // Health check
 app.get("/api/health", (_req, res) => {

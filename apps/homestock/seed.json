@@ -20,6 +20,11 @@
     { "category": "事務用品", "name": "セロテープ", "quantity": 3, "price": 128 },
     { "category": "事務用品", "name": "ホッチキス", "quantity": 1, "price": 348 }
   ],
+  "deals": [
+    { "name": "近所のスーパーのチラシ", "url": "https://example.com/flyer", "icon": "🛒" },
+    { "name": "日用品のまとめ買い", "url": "https://example.com/daily", "icon": "🧴" },
+    { "name": "食品の特売ページ", "url": "https://example.com/food-sale", "icon": "🍎" }
+  ],
   "shopping": [
     { "name": "牛乳", "note": "安かったら2本" },
     { "name": "食パン" },
