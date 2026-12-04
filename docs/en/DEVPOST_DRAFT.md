@@ -35,8 +35,6 @@ The design document (`docs/00_全体設計書.md`) states the intent: abstract "
 
 A disaster stockpile also has a known weakness: it expires unnoticed. The disaster app warns about expiry 7 days ahead (the home app: 3 days) so that stock can be eaten and replaced (rolling stock).
 
-[CONFIRM: add one or two sentences of personal motivation if you want them. None is recorded in the repository, so none is written here.]
-
 ---
 
 ## What it does
@@ -168,6 +166,15 @@ We did not use **custom agents**, **MCP**, **property-based testing** or **Kiro 
 
 ---
 
+## New project, and disclosure of earlier work
+
+- **This is a new project for the hackathon.** The repository's operations log starts on 2026-11-30 ("initial setup: project created, Phase 1 template skeleton"), inside the submission period (Oct 30 to Dec 4, 2026). The design documents in `docs/` were also written during the period.
+- **Earlier work of ours that influenced it:** three design patterns come from my own earlier project, a household-budget app called BudgetApp, which I made before the hackathon. They are (1) structured API errors (an `AppError` class and a `fail(code, message)` helper, with one error handler), (2) idempotency keys for double-submit protection, and (3) the layout of the documentation (an overall design document, per-phase design documents and a monthly operations log). The code comments say "adapted for Express".
+- **What is in this repository:** the error classes, the idempotency middleware, the API client's error type and the documents were written inside this repository, for Express and React, during the period (see `docs/operations/2026-11.md`, 2026-11-30). [CONFIRM: Was any BudgetApp source file copied in as is, or was it all rewritten? If anything was copied, say which files here. If it was all rewritten, keep this sentence.]
+- **Third-party code:** open-source libraries only, listed under "Built with". No other pre-existing code is included.
+
+---
+
 ## Challenges
 
 All of these are recorded in `docs/operations/2026-12.md`.
@@ -204,7 +211,7 @@ All of these are recorded in `docs/operations/2026-12.md`.
 - **Offline mode was not verified on a real device** (airplane mode). It was checked in headless Chromium by taking the network offline.
 - **Accessibility:** only the automated check was done; keyboard-only use and screen readers were not tested.
 - **The public demo server is a small single VPS** (one Lightsail instance with 2 GB of memory, which also runs the database and OCR). It has no automatic backup and no monitoring. Registration is open to anyone.
-- **The English interface is new.** It was checked by an automated browser test that opens 22 screens in English and finds no Japanese text left (45 checks, both apps), and by API checks for the server-side English (about 42 checks per app). A native English speaker has not reviewed the wording. Kiro's lines were translated by the project itself. Items you type are never translated.
+- **The English interface is new.** It was checked by an automated browser test that opens 22 screens in each app in English and finds no Japanese text left (53 checks), by API checks for the server-side English (42 checks for HomeStock, 43 for Disaster), and by a run on the public server with the judge account (13 checks). A native English speaker has not reviewed the wording. Kiro's lines were translated by the project itself. Items you type are never translated.
 
 ---
 
@@ -217,47 +224,34 @@ All of these are recorded in `docs/operations/2026-12.md`.
 | HomeStock (home) | https://home.54-79-28-109.sslip.io |
 | HomeStock Disaster | https://bousai.54-79-28-109.sslip.io |
 
-Test account (the same account works in both apps):
+**Test accounts** (the same two accounts work in both apps; the password is in the private "testing instructions" field of the Devpost submission form, which only the judges and organizers can see, and is not stored in this public repository):
 
-```
-[TEST ACCOUNT: email / password — owner to fill]
-```
-
-You can also register your own account (name, email, a password of at least 8 characters). Registration is open. Please do not enter personal information; receipt images are not stored, but treat the demo as a public test server.
-
-### Language note
-The interface is in English or Japanese. A browser set to English opens in English on the first visit. To change it, use the **English / 日本語** switch on the login and register screens, or in Settings. The step list below uses the Japanese labels in parentheses only as a fallback, in case the interface is shown in Japanese:
-
-| Japanese | Meaning |
+| | Email |
 |---|---|
-| 新規登録 / ログイン | Register / log in |
-| ホーム / 在庫 / 買い物 / 通知 / 設定 | Bottom tabs: Home / Stock / Shopping memo / Notifications / Settings |
-| 家族管理 | Family management (household, invite code, QR). Reached from the dashboard or from 設定 |
-| 世帯を作成する | Create a household |
-| 世帯に参加する | Join a household (enter an invite code, or 📷 QRコードをスキャンして参加) |
-| アイテム追加 → 手入力で追加 / 撮影で追加 | Add item → add by typing / add by photo (receipt OCR) |
-| 稟議 | Purchase approval. Tabs: 申請する (request), 承認待ち (waiting for approval), 履歴 (history) |
-| 備蓄の充足率 | Stock sufficiency (Disaster) |
-| 避難袋チェックリスト | Evacuation bag checklist (Disaster) |
-| 「…へ」 button at the top right, or 切替 on a narrow screen | Switch to the other app |
+| Judge One | `judge@homestock.example` |
+| Judge Two | `judge2@homestock.example` |
 
-[CONFIRM: Is the "Switch" button visible and working on the live sslip.io deployment? The code path is verified in the production layout, but the live check is not recorded in the repository.]
+Both accounts are already in the same household in each app and the apps hold sample data (items, a shopping list, deal links, last month's purchases, a 4-person x 7-day stockpile target, a go-bag checklist). **Judge Two has one purchase request waiting for approval in each app**, so you can try the approval flow with two browser windows: Judge One makes requests, Judge Two approves or rejects. (You cannot approve your own request.)
 
-### Suggested flow
+You can also register your own account (name, email, a password of at least 8 characters). Registration is open. Please do not enter personal information; receipt images are not stored, but treat the demo as a public test server. If the sample data was changed by an earlier visitor, register your own account to start from an empty household.
 
-1. **HomeStock:** open the home URL and log in with the test account, or register.
-2. **Create a household:** open 家族管理 and create one (for example "Test family"). The default categories are created automatically (食べ物, 服, 家具, 事務用品).
-3. **Add items:** 在庫 → add → 手入力で追加. Enter a name, category, quantity, an expiry date within a few days, and a unit price in yen (単価). The dashboard shows Kiro's message and expiry notifications. The monthly expense summary (出費) counts purchases that have a price. A purchase of 30,000 yen or more makes Kiro suggest a purchase approval.
-4. **Optional, receipt OCR:** 撮影で追加, then upload a clear, flat image of a Japanese receipt. Expect to correct the results on the review screen, as described in the limitations.
-5. **Switch app:** press the button at the top right (「おうちストック 防災へ」, or 切替 on a narrow screen). You should arrive in HomeStock Disaster logged in as the same user, without entering the password. The household, stock and shopping memo of the home app are not there, because they are separate per app. Create a household here too (the categories are 水, 食料, 医薬品, 衛生用品).
-6. **Purchase approval** (needs a second account):
-   1. In the first account, open 家族管理 and copy the invite code, or show the QR code.
-   2. In a second browser profile or a private window, register another account, then 世帯に参加する and enter the code. A code works only in the app that issued it.
-   3. In the first account, open 稟議 → 申請する, and enter an item, an amount and a reason.
-   4. In the second account, open 稟議 → 承認待ち, and approve or reject with a comment. The first account receives a notification. Trying to approve your own request is refused.
-7. **Disaster app, sufficiency:** add stock in 水, 食料 and 衛生用品 (water in 500 ml bottles, food in meals, hygiene in toilet uses). Open 備蓄の充足率 from the dashboard card. It shows days of supply per category and overall, and it links to the settings screen where you set the number of people and the target days. 医薬品 is shown as excluded.
-8. **Disaster app, checklist:** open 避難袋チェックリスト. Default items (flashlight, phone charger, cash and so on) are added once. Tick items and watch the progress.
-9. **Disaster app, offline:** open the stock list, sufficiency and checklist once while online. Then switch the browser to offline (in Chrome DevTools: Network → Offline) or use airplane mode, and reload. The pages still open, with a banner saying it is offline and view-only. Log out and the saved data is removed from the device. The offline mode works only in the production build (the public server).
+### Language
+The interface is in English or Japanese. A browser set to English opens in English on the first visit. To change it, use the **English / 日本語** switch on the login and register screens, or in Settings. The language you choose is kept when you move to the other app.
+
+### Suggested flow (about 10 minutes, English interface)
+
+The screens are designed for a phone. On a computer, a narrow browser window (about 390 px wide) looks closest to the design.
+
+1. **HomeStock:** open the home URL and log in as Judge One. The **Home** tab shows Kiro's speech bubble, items that expire soon, low stock, this month's spending versus last month, and the approval card.
+2. **Look around:** **Stock** lists the items. **Shopping** is the shared shopping list. The **Deals** card opens the deal-link list (example links only). The **Spending** card opens the monthly summary.
+3. **Add an item:** **Stock** → **+** → **Add manually**. Enter a name, a category, a quantity, an expiry date within a few days and a **Unit price** in yen. Kiro reacts on the Home tab, and the item appears in the expiry alerts. A purchase of 30,000 yen or more makes Kiro suggest a purchase approval.
+4. **Switch app (no password needed):** press **Switch** at the top right. You arrive in HomeStock Disaster logged in as the same user, in the same language. The household and stock of the home app are separate, which is intended: the account is shared, the households are not.
+5. **Stock sufficiency (Disaster):** the **Stock sufficiency** card shows how many days the stock covers for 4 people and a 7-day goal, per category and overall, with Kiro's advice. **Change people and target days** edits the household size and the goal. Medicine is shown as excluded because it has no per-person amount.
+6. **Go-bag checklist (Disaster):** open **Go-bag checklist**. Tick items and watch the progress.
+7. **Offline (Disaster):** open the stock list, **Stock sufficiency** and the checklist once while online. Then switch the browser to offline (Chrome DevTools: Network → Offline) and reload. The pages still open, with a banner saying it is offline and view-only. Offline mode works only on the public server, not in the development setup.
+8. **Purchase approval:** log in as Judge Two in a second browser profile or a private window, open **Purchase approval** → **Pending**, and **Approve** or **Reject** the waiting request, with an optional comment. Judge One then gets a notification under **Alerts**. In Judge One's window, **Purchase approval** → **Request** creates a new request that Judge Two can answer. You cannot approve your own request.
+9. **Invite a family member (optional):** open **Family**. It shows the invite code and a QR code. In a new account, **Join a household** accepts the code (a code works only in the app that issued it). **Scan a QR code to join** needs a camera, so the code box is the easier way.
+10. **Receipt scan (optional, limited):** **Stock** → **+** → **Add by photo**. Upload a clear, flat image of a Japanese receipt. Expect to correct the item names and prices on the review screen. Accuracy on photographs is poor (see the limitations above).
 
 ### Run it locally
 
